@@ -141,16 +141,36 @@ class CloudChatService implements WhatsAppGatewayInterface
             ];
         }
 
+        $rawUrl = trim($this->apiUrl);
+        // Auto-correct api.cloudchat.id to official app.cloudchat.id/api/public/v1
+        if (str_contains($rawUrl, 'api.cloudchat.id')) {
+            $rawUrl = str_replace('api.cloudchat.id/v1', 'app.cloudchat.id/api/public/v1', $rawUrl);
+            $rawUrl = str_replace('api.cloudchat.id', 'app.cloudchat.id/api/public/v1', $rawUrl);
+        }
+        $rawUrl = rtrim($rawUrl, '/');
+
+        if (str_ends_with($rawUrl, '/messages') || str_ends_with($rawUrl, '/send-message')) {
+            $targetUrl = $rawUrl;
+        } else {
+            $targetUrl = $rawUrl . '/messages';
+        }
+
         $client = Services::curlrequest([
-            'base_uri' => $this->apiUrl,
-            'timeout'  => 15,
+            'timeout'     => 15,
             'http_errors' => false,
+            'verify'      => false,
         ]);
 
         $payload = [
+            'channel'     => 'whatsapp',
+            'type'        => 'text',
+            'to'          => $normalizedPhone,
             'receiver'    => $normalizedPhone,
             'phone'       => $normalizedPhone,
             'message'     => $message,
+            'content'     => [
+                'text' => $message,
+            ],
             'instance_id' => $this->instanceId,
         ];
 
@@ -161,14 +181,8 @@ class CloudChatService implements WhatsAppGatewayInterface
             'Accept'        => 'application/json',
         ];
 
-        // CloudChat API endpoint targets: try /send-message or /messages
-        $endpoint = '/send-message';
-        if (str_contains($this->apiUrl, 'messages')) {
-            $endpoint = '';
-        }
-
         try {
-            $response = $client->post($endpoint, [
+            $response = $client->post($targetUrl, [
                 'headers' => $headers,
                 'json'    => $payload,
             ]);
@@ -176,6 +190,21 @@ class CloudChatService implements WhatsAppGatewayInterface
             $statusCode = $response->getStatusCode();
             $body = $response->getBody();
             $data = json_decode($body, true);
+
+            // If 404 on /messages, fallback to /send-message for legacy providers
+            if ($statusCode === 404 && str_ends_with($targetUrl, '/messages')) {
+                $altUrl = substr($targetUrl, 0, -9) . '/send-message';
+                $altResponse = $client->post($altUrl, [
+                    'headers' => $headers,
+                    'json'    => $payload,
+                ]);
+                if ($altResponse->getStatusCode() < 400) {
+                    $response = $altResponse;
+                    $statusCode = $response->getStatusCode();
+                    $body = $response->getBody();
+                    $data = json_decode($body, true);
+                }
+            }
 
             if ($statusCode >= 200 && $statusCode < 300) {
                 $providerId = $data['id'] ?? $data['message_id'] ?? $data['data']['id'] ?? ('CC-' . uniqid());
@@ -229,9 +258,17 @@ class CloudChatService implements WhatsAppGatewayInterface
             ];
         }
 
+        $rawUrl = trim($this->apiUrl);
+        if (str_contains($rawUrl, 'api.cloudchat.id')) {
+            $rawUrl = str_replace('api.cloudchat.id/v1', 'app.cloudchat.id/api/public/v1', $rawUrl);
+            $rawUrl = str_replace('api.cloudchat.id', 'app.cloudchat.id/api/public/v1', $rawUrl);
+        }
+        $rawUrl = rtrim($rawUrl, '/');
+
         $client = Services::curlrequest([
             'timeout'     => 10,
             'http_errors' => false,
+            'verify'      => false,
         ]);
 
         $headers = [
@@ -240,8 +277,7 @@ class CloudChatService implements WhatsAppGatewayInterface
             'Accept'        => 'application/json',
         ];
 
-        // Test status / profile / ping endpoint
-        $pingUrl = rtrim($this->apiUrl, '/') . '/status';
+        $pingUrl = $rawUrl . '/messages';
 
         try {
             $response = $client->get($pingUrl, [
@@ -252,17 +288,34 @@ class CloudChatService implements WhatsAppGatewayInterface
             $body = $response->getBody();
             $data = json_decode($body, true);
 
-            if ($statusCode >= 200 && $statusCode < 400) {
+            if ($statusCode >= 200 && $statusCode < 300) {
                 return [
                     'success' => true,
-                    'message' => 'Koneksi ke CloudChat API Berhasil (' . $statusCode . ')',
+                    'message' => 'Koneksi ke CloudChat API Berhasil (HTTP ' . $statusCode . ')',
+                    'details' => $data ?? $body,
+                ];
+            }
+
+            // 405 Method Not Allowed or 400 on GET /messages means the API endpoint is active and listening!
+            if ($statusCode === 405 || $statusCode === 400) {
+                return [
+                    'success' => true,
+                    'message' => 'Koneksi ke CloudChat API Berhasil dan Siap Digunakan (Endpoint Active)!',
+                    'details' => $data ?? $body,
+                ];
+            }
+
+            if ($statusCode === 401) {
+                return [
+                    'success' => false,
+                    'message' => 'Koneksi terhubung ke CloudChat, tetapi Token API ditolak (401 Unauthorized). Silakan periksa kembali Token API Anda di dashboard CloudChat.',
                     'details' => $data ?? $body,
                 ];
             }
 
             return [
                 'success' => false,
-                'message' => "CloudChat merespons kode {$statusCode}: " . ($data['message'] ?? substr($body, 0, 100)),
+                'message' => "CloudChat merespons kode HTTP {$statusCode}: " . ($data['message'] ?? substr($body, 0, 150)),
                 'details' => $data ?? $body,
             ];
         } catch (\Throwable $e) {

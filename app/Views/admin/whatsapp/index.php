@@ -116,7 +116,8 @@
       <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 12px;">
         <div>
           <label style="display:block; font-weight:600; font-size:11.5px; margin-bottom:4px;">API URL Endpoint:</label>
-          <input type="text" name="api_url" value="<?= esc($settings['api_url']) ?>" class="filter-input" style="width: 100%;" placeholder="https://api.cloudchat.id/v1" required>
+          <input type="text" name="api_url" value="<?= esc($settings['api_url']) ?>" class="filter-input" style="width: 100%;" placeholder="https://app.cloudchat.id/api/public/v1" required>
+          <span style="font-size: 10px; color: var(--admin-text-muted);">Gunakan: <strong>https://app.cloudchat.id/api/public/v1</strong></span>
         </div>
 
         <div>
