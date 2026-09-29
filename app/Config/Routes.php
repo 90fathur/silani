@@ -63,6 +63,7 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
     $routes->post('whatsapp/update-settings', '\App\Controllers\Admin\WhatsAppGateway::updateSettings');
     $routes->post('whatsapp/test-connection', '\App\Controllers\Admin\WhatsAppGateway::testConnection');
     $routes->post('whatsapp/test-message', '\App\Controllers\Admin\WhatsAppGateway::sendTestMessage');
+    $routes->post('whatsapp/test-group-message', '\App\Controllers\Admin\WhatsAppGateway::sendTestGroupMessage');
     $routes->post('whatsapp/resend/(:num)', '\App\Controllers\Admin\WhatsAppGateway::resend/$1');
     $routes->post('whatsapp/process-queue', '\App\Controllers\Admin\WhatsAppGateway::processQueue');
 

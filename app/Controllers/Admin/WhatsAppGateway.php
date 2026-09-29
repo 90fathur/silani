@@ -88,15 +88,19 @@ class WhatsAppGateway extends BaseController
         $instanceId    = trim($this->request->getPost('instance_id') ?? '');
         $webhookSecret = trim($this->request->getPost('webhook_secret') ?? '');
         $gatewayNumber = trim($this->request->getPost('gateway_number') ?? '');
+        $teamGroupId   = trim($this->request->getPost('team_group_id') ?? '');
+        $notifyGroup   = $this->request->getPost('notify_group_new_complaint') ? 1 : 0;
         $isEnabled     = $this->request->getPost('is_enabled') ? 1 : 0;
 
         $updateData = [
-            'is_enabled'     => $isEnabled,
-            'api_url'        => $apiUrl,
-            'instance_id'    => $instanceId,
-            'webhook_secret' => $webhookSecret,
-            'gateway_number' => $gatewayNumber,
-            'webhook_url'    => site_url('api/webhooks/cloudchat'),
+            'is_enabled'                 => $isEnabled,
+            'api_url'                    => $apiUrl,
+            'instance_id'                => $instanceId,
+            'webhook_secret'             => $webhookSecret,
+            'gateway_number'             => $gatewayNumber,
+            'team_group_id'              => $teamGroupId,
+            'notify_group_new_complaint' => $notifyGroup,
+            'webhook_url'                => site_url('api/webhooks/cloudchat'),
         ];
 
         // Encrypt new token if provided
@@ -106,7 +110,52 @@ class WhatsAppGateway extends BaseController
 
         $this->settingModel->update($settings['id'], $updateData);
 
-        return redirect()->to(site_url('admin/whatsapp'))->with('success', 'Konfigurasi WhatsApp Gateway berhasil disimpan.');
+        return redirect()->to(site_url('admin/whatsapp'))->with('success', 'Konfigurasi WhatsApp Gateway & Grup Tim Teknis berhasil disimpan.');
+    }
+
+    /**
+     * Send test broadcast message to WhatsApp Group
+     */
+    public function sendTestGroupMessage()
+    {
+        $settings = $this->settingModel->getSettings();
+        $groupId  = trim($this->request->getPost('team_group_id') ?? ($settings['team_group_id'] ?? ''));
+
+        if (empty($groupId)) {
+            return redirect()->back()->with('error', 'ID / JID Grup WhatsApp belum diisi. Masukkan ID Grup terlebih dahulu.');
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $normalizedGroup = $this->gateway->normalizePhone($groupId);
+
+        $testContent = "🚨 *TES BROADCAST GRUP - SILANI POLMAN*\n"
+            . "Diskominfo SP Kab. Polewali Mandar\n\n"
+            . "Halo Tim Teknis! Ini adalah pesan pengujian koneksi bot WhatsApp Gateway ke Grup Tim Teknis.\n\n"
+            . "✅ Bot Gateway telah terhubung ke grup ini.\n"
+            . "📌 Setiap ada laporan aduan jaringan baru dari OPD, sistem akan otomatis membroadcast tiket dan detailnya ke grup ini.\n\n"
+            . "Waktu Tes: " . date('d/m/Y H:i:s') . " WITA\n"
+            . "_SILANI POLMAN_";
+
+        $insertedId = $this->messageModel->insert([
+            'complaint_id' => null,
+            'phone_number' => $normalizedGroup,
+            'direction'    => 'OUTBOUND',
+            'message'      => $testContent,
+            'provider'     => 'cloudchat',
+            'status'       => 'PENDING',
+            'retry_count'  => 0,
+            'next_retry_at'=> $now,
+            'created_at'   => $now,
+            'updated_at'   => $now,
+        ]);
+
+        $res = SendWhatsAppNotificationJob::processSingle((int) $insertedId);
+
+        if ($res['status'] === 'SENT') {
+            return redirect()->to(site_url('admin/whatsapp'))->with('success', "Pesan tes grup berhasil dikirim ke grup {$normalizedGroup}!");
+        }
+
+        return redirect()->to(site_url('admin/whatsapp'))->with('error', "Gagal mengirim pesan tes ke grup: " . ($res['error'] ?? 'Terjadi kesalahan'));
     }
 
     /**

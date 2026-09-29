@@ -109,7 +109,68 @@ class WhatsAppNotificationService
             $message = "Halo *{$c['reporter_name']}*\n\nAduan internet Anda telah kami terima.\n\n🎫 Tiket: *{$c['ticket_number']}*\n🏢 OPD: {$c['opd_name']}\n🛠️ Kendala: {$c['category_name']}\n📌 Status: *ADUAN BARU*\n\nPantau laporan:\n{$trackingUrl}\n\nUntuk cek melalui WhatsApp ketik:\n*STATUS {$c['ticket_number']}*\n\n_SILANI POLMAN_\nKabupaten Polewali Mandar";
         }
 
-        return $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+        $res = $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+
+        // Otomatis broadcast tiket baru ke Grup WhatsApp Tim Teknis / Monitoring
+        try {
+            $this->sendNewComplaintToGroupNotification($complaintId);
+        } catch (\Throwable $e) {
+            log_message('error', "Failed broadcasting new complaint #{$complaintId} to WA group: " . $e->getMessage());
+        }
+
+        return $res;
+    }
+
+    /**
+     * 1b. Broadcast New Complaint directly to WhatsApp Technical Group
+     */
+    public function sendNewComplaintToGroupNotification(int $complaintId): ?int
+    {
+        $setting = $this->db->table('whatsapp_settings')->get()->getRowArray();
+        if (!$setting || empty($setting['is_enabled']) || empty($setting['team_group_id']) || empty($setting['notify_group_new_complaint'])) {
+            return null;
+        }
+
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return null;
+
+        $trackingUrl = site_url('tracking/' . $c['tracking_token']);
+        $createdAtFormatted = date('d/m/Y H:i', strtotime($c['created_at'])) . ' WITA';
+
+        $message = $this->renderTemplate('new_complaint_group', [
+            'ticket_number' => $c['ticket_number'],
+            'opd'           => $c['opd_name'] ?? 'OPD Pemkab Polman',
+            'location'      => $c['location'] ?: '-',
+            'nama_pelapor'  => $c['reporter_name'],
+            'phone'         => $c['reporter_phone'],
+            'problem'       => $c['category_name'] ?? 'Gangguan Jaringan',
+            'description'   => $c['description'] ?: '-',
+            'created_at'    => $createdAtFormatted,
+            'tracking_url'  => $trackingUrl,
+        ]);
+
+        if (!$message) {
+            $message = "🚨 *NOTIFIKASI ADUAN MASUK - SILANI POLMAN*\n"
+                . "Diskominfo SP Kab. Polewali Mandar\n\n"
+                . "Telah masuk laporan gangguan internet baru dari OPD:\n\n"
+                . "🎫 No Tiket: *{$c['ticket_number']}*\n"
+                . "🏢 OPD: *{$c['opd_name']}*\n"
+                . "📍 Lokasi/Ruang: {$c['location']}\n"
+                . "👤 Pelapor: {$c['reporter_name']} ({$c['reporter_phone']})\n"
+                . "🛠️ Kategori: {$c['category_name']}\n"
+                . "📝 Kendala: {$c['description']}\n"
+                . "⏰ Waktu: {$createdAtFormatted}\n\n"
+                . "🔗 *Lihat Foto & Detail Aduan:*\n"
+                . "{$trackingUrl}\n\n"
+                . "━━━━━━━━━━━━━━━━━━━━\n"
+                . "📲 *PERINTAH CEPAT TEKNISI (Reply WA):*\n"
+                . "👉 Ketik: *PROSES_{$c['ticket_number']}*\n"
+                . "_(Untuk langsung klaim & mengerjakan aduan ini)_\n"
+                . "━━━━━━━━━━━━━━━━━━━━\n"
+                . "_SILANI POLMAN - Layanan Cepat Tanggap Gangguan Jaringan_";
+        }
+
+        return $this->enqueueMessage($c['id'], $setting['team_group_id'], $message);
     }
 
     /**

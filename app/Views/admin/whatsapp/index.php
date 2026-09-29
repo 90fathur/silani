@@ -33,6 +33,10 @@
       📤 Kirim Pesan Tes
     </button>
 
+    <button type="button" onclick="openModal('modal_test_group')" class="btn-admin btn-admin-outline" style="background:#f0fdf4; border-color:#86efac; color:#166534;">
+      👥 Tes Kirim ke Grup
+    </button>
+
     <form action="<?= site_url('admin/whatsapp/process-queue') ?>" method="post" style="display: inline;">
       <?= csrf_field() ?>
       <button type="submit" class="btn-admin btn-admin-warning">
@@ -150,6 +154,47 @@
               <input type="checkbox" name="is_enabled" value="1" <?= $settings['is_enabled'] ? 'checked' : '' ?>>
               <span>Aktifkan pengiriman pesan otomatis</span>
             </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pengaturan Broadcast Grup WhatsApp Tim Teknis -->
+      <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-size: 14px;">👥</span>
+            <strong style="font-size: 12px; color: #166534;">Grup WhatsApp Tim Teknis / Monitoring (Siaga Aduan OPD)</strong>
+            <span class="badge-admin SELESAI" style="font-size: 10px;">Fitur Rekomendasi</span>
+          </div>
+          <span style="font-size: 11px; color: #15803d;">Tiket baru langsung masuk ke grup tanpa perlu login web</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start;">
+          <div>
+            <label style="display:block; font-weight:600; font-size:11px; margin-bottom:4px; color: #166534;">
+              ID / JID Grup WhatsApp Tim Teknis:
+            </label>
+            <div style="display: flex; gap: 6px;">
+              <input type="text" name="team_group_id" value="<?= esc($settings['team_group_id'] ?? '') ?>" class="filter-input" style="width: 100%; font-family: var(--admin-font-mono);" placeholder="Contoh: 120363028391829384@g.us">
+            </div>
+            <div style="font-size: 10.5px; color: #15803d; margin-top: 4px; line-height: 1.4;">
+              💡 <strong>Cara setting:</strong> Masukkan nomor bot gateway (<code><?= esc($settings['gateway_number'] ?: '081242334400') ?></code>) sebagai anggota grup WA tim teknisi. Salin <strong>Group ID (@g.us)</strong> dari dashboard CloudChat atau dari log pesan di bawah saat ada chat di grup.
+            </div>
+          </div>
+
+          <div>
+            <label style="display:block; font-weight:600; font-size:11px; margin-bottom:4px; color: #166534;">
+              Otomasi Broadcast:
+            </label>
+            <label style="font-size: 11.5px; cursor: pointer; display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+              <input type="checkbox" name="notify_group_new_complaint" value="1" <?= (!empty($settings['notify_group_new_complaint'])) ? 'checked' : '' ?>>
+              <span style="color: #14532d; font-weight: 500;">🚨 Kirim tiket baru otomatis ke grup</span>
+            </label>
+            <div style="margin-top: 8px;">
+              <button type="button" onclick="openModal('modal_test_group')" class="btn-admin btn-admin-outline btn-admin-xs" style="background: white; border-color: #86efac; color: #166534;">
+                ⚡ Tes Kirim Pesan ke Grup
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -308,6 +353,36 @@
       <div class="admin-modal-footer">
         <button type="button" class="btn-admin btn-admin-outline" onclick="closeModal('modal_test_message')">Batal</button>
         <button type="submit" class="btn-admin btn-admin-primary">Kirim Pesan Sekarang</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Send Test Group Message -->
+<div class="admin-modal-backdrop" id="modal_test_group">
+  <div class="admin-modal">
+    <div class="admin-modal-header">
+      <div class="admin-modal-title">👥 Tes Kirim Pesan ke Grup WhatsApp</div>
+      <button class="admin-modal-close" onclick="closeModal('modal_test_group')">&times;</button>
+    </div>
+    <form action="<?= site_url('admin/whatsapp/test-group-message') ?>" method="post">
+      <?= csrf_field() ?>
+      <div class="admin-modal-body">
+        <p style="font-size: 11.5px; color: #475569; margin-bottom: 12px;">
+          Gunakan fitur ini untuk memastikan bot Gateway dapat mengirimkan broadcast pesan ke Grup WhatsApp Tim Teknis / Monitoring.
+        </p>
+
+        <div style="margin-bottom: 12px;">
+          <label style="display:block; font-weight:600; margin-bottom:4px; font-size:11.5px;">ID / JID Grup WhatsApp Tujuan:</label>
+          <input type="text" name="team_group_id" value="<?= esc($settings['team_group_id'] ?? '') ?>" class="filter-input" style="width: 100%; font-family: var(--admin-font-mono);" placeholder="Contoh: 120363028391829384@g.us" required>
+          <span style="font-size: 10.5px; color: var(--admin-text-muted); display: block; margin-top: 3px;">
+            Pastikan nomor bot WhatsApp gateway telah di-invite ke dalam grup tersebut.
+          </span>
+        </div>
+      </div>
+      <div class="admin-modal-footer">
+        <button type="button" class="btn-admin btn-admin-outline" onclick="closeModal('modal_test_group')">Batal</button>
+        <button type="submit" class="btn-admin btn-admin-primary">Kirim Broadcast Tes ke Grup</button>
       </div>
     </form>
   </div>

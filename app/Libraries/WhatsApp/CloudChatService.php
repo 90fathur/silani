@@ -88,10 +88,25 @@ class CloudChatService implements WhatsAppGatewayInterface
     }
 
     /**
-     * Normalize Indonesian phone number to international format (628xxx)
+     * Normalize Indonesian phone number to international format (628xxx) or preserve WhatsApp Group JID
      */
     public function normalizePhone(string $phoneNumber): string
     {
+        $phoneNumber = trim($phoneNumber);
+        if (empty($phoneNumber)) {
+            return '';
+        }
+
+        // WhatsApp Group JIDs (e.g. 120363028392819284@g.us or 62812345678-1612345678@g.us)
+        if (str_contains($phoneNumber, '@g.us') || str_contains($phoneNumber, '@broadcast')) {
+            return $phoneNumber;
+        }
+
+        // Old WhatsApp group format with dash e.g. 62812345678-1612345678
+        if (str_contains($phoneNumber, '-')) {
+            return $phoneNumber . '@g.us';
+        }
+
         $cleaned = preg_replace('/[^0-9]/', '', $phoneNumber);
 
         if (str_starts_with($cleaned, '08')) {

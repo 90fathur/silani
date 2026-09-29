@@ -125,14 +125,19 @@ class CloudChatWebhook extends BaseController
      */
     protected function handleIncomingMessage(array $payload): void
     {
-        // Extract sender phone
-        $rawSender = $payload['from'] ?? $payload['sender'] ?? $payload['phone'] ?? $payload['data']['from'] ?? $payload['data']['sender'] ?? null;
+        // Detect if message is sent inside a WhatsApp Group
+        $rawFrom = (string) ($payload['from'] ?? $payload['chatId'] ?? $payload['data']['from'] ?? $payload['data']['chatId'] ?? '');
+        $isGroup = str_contains($rawFrom, '@g.us');
+        $groupJid = $isGroup ? $rawFrom : null;
+
+        // Extract individual sender phone (in groups, participant holds the sender's phone)
+        $rawSender = $payload['participant'] ?? $payload['data']['participant'] ?? $payload['from'] ?? $payload['sender'] ?? $payload['phone'] ?? $payload['data']['from'] ?? $payload['data']['sender'] ?? null;
         if (!$rawSender) {
             return;
         }
 
-        // Clean sender (e.g. 6281234567890@s.whatsapp.net -> 6281234567890)
-        $cleanSender = explode('@', $rawSender)[0];
+        // Clean sender (e.g. 6281234567890:1@s.whatsapp.net -> 6281234567890)
+        $cleanSender = explode(':', explode('@', (string) $rawSender)[0])[0];
         $normalizedSender = $this->gateway->normalizePhone($cleanSender);
 
         // Extract message body
@@ -145,9 +150,9 @@ class CloudChatWebhook extends BaseController
         $now = date('Y-m-d H:i:s');
         $this->db->table('whatsapp_messages')->insert([
             'complaint_id'        => null,
-            'phone_number'        => $normalizedSender,
+            'phone_number'        => $isGroup ? $groupJid : $normalizedSender,
             'direction'           => 'INBOUND',
-            'message'             => $body,
+            'message'             => ($isGroup ? "[Grup: {$normalizedSender}] " : "") . $body,
             'provider'            => 'cloudchat',
             'provider_message_id' => $payload['id'] ?? $payload['data']['id'] ?? ('IN-' . uniqid()),
             'status'              => 'DELIVERED',
@@ -169,7 +174,7 @@ class CloudChatWebhook extends BaseController
             preg_match('/^(NET-\d{4}-\d{6})[_\s\-]+(?:PROSES|KERJAKAN|DIKERJAKAN|KERJA|MULAI)/i', $body, $m)
         ) {
             $ticketNumber = strtoupper($m[1]);
-            $this->handleTechnicianProcess($ticketNumber, $normalizedSender);
+            $this->handleTechnicianProcess($ticketNumber, $normalizedSender, $groupJid);
             return;
         }
 
@@ -180,7 +185,7 @@ class CloudChatWebhook extends BaseController
         ) {
             $ticketNumber = strtoupper($m[1]);
             $notes = isset($m[2]) ? trim($m[2]) : '';
-            $this->handleTechnicianSelesai($ticketNumber, $notes, $normalizedSender);
+            $this->handleTechnicianSelesai($ticketNumber, $notes, $normalizedSender, $groupJid);
             return;
         }
 
@@ -188,7 +193,7 @@ class CloudChatWebhook extends BaseController
         if (preg_match('/^(?:MENUNGGU|PENDING|TUNDA)[_\s\-]+(NET-\d{4}-\d{6})(?:[\s\-_:]*(.*))?$/is', $body, $m)) {
             $ticketNumber = strtoupper($m[1]);
             $notes = isset($m[2]) ? trim($m[2]) : '';
-            $this->handleTechnicianMenunggu($ticketNumber, $notes, $normalizedSender);
+            $this->handleTechnicianMenunggu($ticketNumber, $notes, $normalizedSender, $groupJid);
             return;
         }
 
@@ -233,7 +238,12 @@ class CloudChatWebhook extends BaseController
             return;
         }
 
-        // Default auto-reply
+        // Jika pesan berasal dari dalam grup WhatsApp dan bukan perintah resmi, JANGAN balas untuk menghindari spamming grup
+        if ($isGroup) {
+            return;
+        }
+
+        // Default auto-reply untuk percakapan langsung (DM)
         $tech = $this->getTechnicianByPhone($normalizedSender);
         if ($tech) {
             $reply = "Halo *{$tech['name']}* (Tim Teknisi Diskominfo SP Polman)!\n\n"
@@ -258,7 +268,7 @@ class CloudChatWebhook extends BaseController
     /**
      * Handler: Teknisi Mengirim PROSES_NOMORTIKET
      */
-    protected function handleTechnicianProcess(string $ticketNumber, string $senderPhone): void
+    protected function handleTechnicianProcess(string $ticketNumber, string $senderPhone, ?string $groupJid = null): void
     {
         $technician = $this->getTechnicianByPhone($senderPhone);
         if (!$technician) {
@@ -348,12 +358,22 @@ class CloudChatWebhook extends BaseController
                    . "_SILANI POLMAN_";
 
         $this->notifier->enqueueMessage($complaint['id'], $senderPhone, $replyTech);
+
+        // Jika perintah dikirim dari dalam Grup WhatsApp, berikan update singkat ke grup
+        if (!empty($groupJid)) {
+            $groupBroadcast = "📢 *TIKET DIKLAIM (SEDANG DIPROSES)*\n"
+                . "🎫 Tiket: *{$ticketNumber}*\n"
+                . "🏢 OPD: {$complaint['opd_name']}\n"
+                . "👨‍🔧 Teknisi: *{$technician['name']}*\n"
+                . "Status laporan OPD telah otomatis diperbarui.";
+            $this->notifier->enqueueMessage($complaint['id'], $groupJid, $groupBroadcast);
+        }
     }
 
     /**
      * Handler: Teknisi Mengirim SELESAI_NOMORTIKET <catatan>
      */
-    protected function handleTechnicianSelesai(string $ticketNumber, string $notes, string $senderPhone): void
+    protected function handleTechnicianSelesai(string $ticketNumber, string $notes, string $senderPhone, ?string $groupJid = null): void
     {
         $technician = $this->getTechnicianByPhone($senderPhone);
         if (!$technician) {
@@ -438,12 +458,23 @@ class CloudChatWebhook extends BaseController
                    . "_SILANI POLMAN_";
 
         $this->notifier->enqueueMessage($complaint['id'], $senderPhone, $replyTech);
+
+        // Jika perintah dikirim dari dalam Grup WhatsApp, berikan update singkat ke grup
+        if (!empty($groupJid)) {
+            $groupBroadcast = "🎉 *TIKET TELAH SELESAI*\n"
+                . "🎫 Tiket: *{$ticketNumber}*\n"
+                . "🏢 OPD: {$complaint['opd_name']}\n"
+                . "👨‍🔧 Teknisi: *{$technician['name']}*\n"
+                . "📝 Penanganan: {$actionTaken}\n"
+                . "Status laporan OPD telah ditandai SELESAI.";
+            $this->notifier->enqueueMessage($complaint['id'], $groupJid, $groupBroadcast);
+        }
     }
 
     /**
      * Handler: Teknisi Mengirim MENUNGGU_NOMORTIKET <alasan>
      */
-    protected function handleTechnicianMenunggu(string $ticketNumber, string $notes, string $senderPhone): void
+    protected function handleTechnicianMenunggu(string $ticketNumber, string $notes, string $senderPhone, ?string $groupJid = null): void
     {
         $technician = $this->getTechnicianByPhone($senderPhone);
         if (!$technician) {
@@ -501,6 +532,16 @@ class CloudChatWebhook extends BaseController
                    . "_SILANI POLMAN_";
 
         $this->notifier->enqueueMessage($complaint['id'], $senderPhone, $replyTech);
+
+        // Jika perintah dikirim dari dalam Grup WhatsApp, berikan update singkat ke grup
+        if (!empty($groupJid)) {
+            $groupBroadcast = "⏳ *TIKET PENDING / MENUNGGU*\n"
+                . "🎫 Tiket: *{$ticketNumber}*\n"
+                . "🏢 OPD: {$complaint['opd_name']}\n"
+                . "👨‍🔧 Teknisi: *{$technician['name']}*\n"
+                . "📝 Alasan: {$reason}";
+            $this->notifier->enqueueMessage($complaint['id'], $groupJid, $groupBroadcast);
+        }
     }
 
     /**
