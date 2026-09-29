@@ -24,7 +24,7 @@
       <nav>
         <ul class="nav-menu">
           <li><a href="<?= site_url() ?>" class="nav-link">Beranda</a></li>
-          <li><a href="<?= site_url('#form-aduan') ?>" class="nav-link">Buat Aduan</a></li>
+          <li><a href="<?= site_url('lapor') ?>" class="nav-link">Buat Aduan</a></li>
           <li><a href="<?= site_url('tracking') ?>" class="nav-link">Lacak Tiket</a></li>
           <li>
             <a href="<?= site_url('admin/login') ?>" class="btn-nav-primary">

@@ -2,6 +2,40 @@
 
 <?= $this->section('content') ?>
 
+<!-- Quick Share Link Banner -->
+<div style="background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%); border-radius: 8px; padding: 14px 18px; margin-bottom: 16px; color: #fff; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);">
+  <div style="display: flex; align-items: center; gap: 12px;">
+    <div style="background: rgba(255,255,255,0.15); width: 38px; height: 38px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
+      📢
+    </div>
+    <div>
+      <div style="font-size: 13px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px;">
+        <span>Link Khusus Pembuatan Aduan OPD (Siap Dishare)</span>
+        <span style="background: #10b981; color: #fff; font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px;">PUBLIK</span>
+      </div>
+      <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">
+        Bagikan tautan ini ke grup WhatsApp OPD atau surat edaran agar OPD langsung mengakses form pengaduan.
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+    <input type="text" id="admin_share_link" value="<?= site_url('lapor') ?>" readonly style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25); color: #38bdf8; font-family: var(--admin-font-mono); font-size: 11.5px; padding: 6px 10px; border-radius: 4px; width: 240px; outline: none; font-weight: 600;">
+    
+    <button type="button" onclick="copyAdminShareLink()" id="btn_admin_copy" class="btn-admin" style="background: #2563eb; color: #fff; font-size: 11px; padding: 6px 12px; border: none; font-weight: 700; cursor: pointer;">
+      📋 Salin Link
+    </button>
+
+    <a href="https://api.whatsapp.com/send?text=<?= urlencode("Formulir Layanan Pengaduan Gangguan Internet OPD Kab. Polewali Mandar (SILANI POLMAN):\n\nSilakan klik tautan resmi di bawah ini untuk melaporkan kendala internet di kantor Anda:\n" . site_url('lapor') . "\n\nDiskominfo SP Kab. Polewali Mandar") ?>" target="_blank" class="btn-admin" style="background: #16a34a; color: #fff; font-size: 11px; padding: 6px 12px; border: none; text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+      📲 Share ke WhatsApp
+    </a>
+
+    <a href="<?= site_url('lapor') ?>" target="_blank" class="btn-admin btn-admin-outline" style="color: #fff; border-color: rgba(255,255,255,0.3); font-size: 11px; padding: 6px 10px;">
+      👁️ Buka Form
+    </a>
+  </div>
+</div>
+
 <!-- Metric Counters Grid -->
 <div class="metric-grid">
   <!-- Total Aduan -->
@@ -281,6 +315,25 @@ document.addEventListener('DOMContentLoaded', function() {
     });
   }
 });
+
+function copyAdminShareLink() {
+  const input = document.getElementById('admin_share_link');
+  input.select();
+  input.setSelectionRange(0, 99999);
+  navigator.clipboard.writeText(input.value).then(() => {
+    const btn = document.getElementById('btn_admin_copy');
+    const old = btn.innerText;
+    btn.innerText = '✓ Tersalin!';
+    btn.style.background = '#10b981';
+    setTimeout(() => {
+      btn.innerText = old;
+      btn.style.background = '#2563eb';
+    }, 2500);
+  }).catch(() => {
+    document.execCommand('copy');
+    alert('Link berhasil disalin: ' + input.value);
+  });
+}
 </script>
 
 <?= $this->endSection() ?>

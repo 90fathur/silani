@@ -8,6 +8,13 @@ use CodeIgniter\Router\RouteCollection;
 $routes->get('/', 'Home::index');
 $routes->post('submit-complaint', 'Home::submitComplaint');
 
+// Dedicated Shareable Complaint Link (Link Khusus Pembuatan Aduan)
+$routes->get('lapor', 'Home::lapor');
+$routes->get('aduan', 'Home::lapor');
+$routes->get('buat-aduan', 'Home::lapor');
+$routes->post('lapor', 'Home::submitComplaint');
+$routes->post('aduan', 'Home::submitComplaint');
+
 $routes->get('tracking', 'Tracking::index');
 $routes->post('tracking/search', 'Tracking::search');
 $routes->get('tracking/(:segment)', 'Tracking::detail/$1');

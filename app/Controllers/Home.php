@@ -30,6 +30,28 @@ class Home extends BaseController
     }
 
     /**
+     * Dedicated Standalone Complaint Link: /lapor or /aduan
+     * Link khusus yang dibagikan ke OPD untuk langsung mengisi formulir aduan.
+     */
+    public function lapor(): string
+    {
+        $opdModel = new OpdModel();
+        $catModel = new ProblemCategoryModel();
+
+        $captcha = CaptchaHelper::generateQuestion();
+
+        $data = [
+            'title'       => 'Formulir Aduan Gangguan Internet OPD - SILANI POLMAN',
+            'opds'        => $opdModel->getActive(),
+            'categories'  => $catModel->getActive(),
+            'captcha'     => $captcha['question'],
+            'shareUrl'    => site_url('lapor'),
+        ];
+
+        return view('public/lapor', $data);
+    }
+
+    /**
      * Submit complaint form handler
      */
     public function submitComplaint()
