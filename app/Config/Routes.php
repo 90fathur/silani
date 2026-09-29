@@ -1,0 +1,75 @@
+<?php
+
+use CodeIgniter\Router\RouteCollection;
+
+/** @var RouteCollection $routes */
+
+// 1. Public Routes
+$routes->get('/', 'Home::index');
+$routes->post('submit-complaint', 'Home::submitComplaint');
+
+$routes->get('tracking', 'Tracking::index');
+$routes->post('tracking/search', 'Tracking::search');
+$routes->get('tracking/(:segment)', 'Tracking::detail/$1');
+$routes->post('tracking/confirm/(:segment)', 'Tracking::confirm/$1');
+
+// 2. Webhooks
+$routes->post('api/webhooks/cloudchat', '\App\Controllers\Api\CloudChatWebhook::index');
+
+// 3. Admin Authentication
+$routes->get('admin/login', '\App\Controllers\Admin\Auth::login');
+$routes->post('admin/login', '\App\Controllers\Admin\Auth::login');
+$routes->get('admin/logout', '\App\Controllers\Admin\Auth::logout');
+
+// 4. Admin Protected Routes
+$routes->group('admin', ['filter' => 'auth'], static function ($routes) {
+    $routes->get('/', '\App\Controllers\Admin\Dashboard::index');
+    $routes->get('dashboard', '\App\Controllers\Admin\Dashboard::index');
+
+    // Complaints
+    $routes->get('complaints', '\App\Controllers\Admin\Complaints::index');
+    $routes->get('complaints/status/(:segment)', '\App\Controllers\Admin\Complaints::byStatus/$1');
+    $routes->get('complaints/detail/(:num)', '\App\Controllers\Admin\Complaints::detail/$1');
+    $routes->post('complaints/update-status/(:num)', '\App\Controllers\Admin\Complaints::updateStatus/$1');
+    $routes->post('complaints/assign-technician/(:num)', '\App\Controllers\Admin\Complaints::assignTechnician/$1');
+    $routes->post('complaints/add-note/(:num)', '\App\Controllers\Admin\Complaints::addNote/$1');
+    $routes->post('complaints/resolve/(:num)', '\App\Controllers\Admin\Complaints::resolve/$1');
+    $routes->post('complaints/delete/(:num)', '\App\Controllers\Admin\Complaints::delete/$1');
+
+    // OPD
+    $routes->get('opd', '\App\Controllers\Admin\Opd::index');
+    $routes->post('opd/save', '\App\Controllers\Admin\Opd::save');
+    $routes->post('opd/delete/(:num)', '\App\Controllers\Admin\Opd::delete/$1');
+
+    // Technicians
+    $routes->get('technicians', '\App\Controllers\Admin\Technicians::index');
+    $routes->post('technicians/save', '\App\Controllers\Admin\Technicians::save');
+    $routes->post('technicians/delete/(:num)', '\App\Controllers\Admin\Technicians::delete/$1');
+
+    // Problem Categories
+    $routes->get('categories', '\App\Controllers\Admin\ProblemCategories::index');
+    $routes->post('categories/save', '\App\Controllers\Admin\ProblemCategories::save');
+    $routes->post('categories/delete/(:num)', '\App\Controllers\Admin\ProblemCategories::delete/$1');
+
+    // WhatsApp Gateway
+    $routes->get('whatsapp', '\App\Controllers\Admin\WhatsAppGateway::index');
+    $routes->post('whatsapp/update-settings', '\App\Controllers\Admin\WhatsAppGateway::updateSettings');
+    $routes->post('whatsapp/test-connection', '\App\Controllers\Admin\WhatsAppGateway::testConnection');
+    $routes->post('whatsapp/test-message', '\App\Controllers\Admin\WhatsAppGateway::sendTestMessage');
+    $routes->post('whatsapp/resend/(:num)', '\App\Controllers\Admin\WhatsAppGateway::resend/$1');
+    $routes->post('whatsapp/process-queue', '\App\Controllers\Admin\WhatsAppGateway::processQueue');
+
+    // Reports
+    $routes->get('reports', '\App\Controllers\Admin\Reports::index');
+    $routes->get('reports/print', '\App\Controllers\Admin\Reports::printView');
+
+    // Users
+    $routes->get('users', '\App\Controllers\Admin\Users::index');
+    $routes->post('users/save', '\App\Controllers\Admin\Users::save');
+    $routes->post('users/delete/(:num)', '\App\Controllers\Admin\Users::delete/$1');
+
+    // Settings
+    $routes->get('settings', '\App\Controllers\Admin\Settings::index');
+    $routes->post('settings/save-general', '\App\Controllers\Admin\Settings::saveGeneral');
+    $routes->post('settings/save-template', '\App\Controllers\Admin\Settings::saveTemplate');
+});

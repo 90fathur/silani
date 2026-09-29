@@ -1,0 +1,314 @@
+<?php
+
+namespace App\Libraries\WhatsApp;
+
+use CodeIgniter\Config\Services;
+use CodeIgniter\Encryption\Exceptions\EncryptionException;
+
+class CloudChatService implements WhatsAppGatewayInterface
+{
+    protected string $apiUrl;
+    protected string $apiToken;
+    protected string $instanceId;
+    protected string $webhookSecret;
+    protected bool $isEnabled = true;
+    protected ?string $gatewayNumber = null;
+
+    public function __construct()
+    {
+        $this->loadConfiguration();
+    }
+
+    /**
+     * Load configuration from database with fallback to environment variables
+     */
+    protected function loadConfiguration(): void
+    {
+        $db = \Config\Database::connect();
+        $dbSetting = $db->table('whatsapp_settings')->get()->getRowArray();
+
+        $envUrl    = env('CLOUDCHAT_API_URL', 'https://api.cloudchat.id/v1');
+        $envToken  = env('CLOUDCHAT_API_TOKEN', '');
+        $envInst   = env('CLOUDCHAT_INSTANCE_ID', '');
+        $envSecret = env('CLOUDCHAT_WEBHOOK_SECRET', '');
+
+        if ($dbSetting) {
+            $this->isEnabled     = (bool) ($dbSetting['is_enabled'] ?? 1);
+            $this->apiUrl        = !empty($dbSetting['api_url']) ? rtrim($dbSetting['api_url'], '/') : rtrim($envUrl, '/');
+            $this->instanceId    = !empty($dbSetting['instance_id']) ? $dbSetting['instance_id'] : $envInst;
+            $this->webhookSecret = !empty($dbSetting['webhook_secret']) ? $dbSetting['webhook_secret'] : $envSecret;
+            $this->gatewayNumber = $dbSetting['gateway_number'] ?? null;
+
+            // Decrypt token if encrypted
+            if (!empty($dbSetting['api_token'])) {
+                $this->apiToken = $this->decryptToken($dbSetting['api_token']);
+            } else {
+                $this->apiToken = $envToken;
+            }
+        } else {
+            $this->apiUrl        = rtrim($envUrl, '/');
+            $this->apiToken      = $envToken;
+            $this->instanceId    = $envInst;
+            $this->webhookSecret = $envSecret;
+        }
+    }
+
+    /**
+     * Decrypt token with error safety
+     */
+    public function decryptToken(string $raw): string
+    {
+        if (str_starts_with($raw, 'ENC:')) {
+            $cipher = substr($raw, 4);
+            try {
+                $encrypter = Services::encrypter();
+                return $encrypter->decrypt(hex2bin($cipher));
+            } catch (\Throwable $e) {
+                log_message('error', 'Token decryption failed: ' . $e->getMessage());
+                return '';
+            }
+        }
+        return $raw;
+    }
+
+    /**
+     * Encrypt token for database storage
+     */
+    public static function encryptToken(string $plain): string
+    {
+        if (empty($plain)) {
+            return '';
+        }
+        try {
+            $encrypter = Services::encrypter();
+            return 'ENC:' . bin2hex($encrypter->encrypt($plain));
+        } catch (\Throwable $e) {
+            return $plain;
+        }
+    }
+
+    /**
+     * Normalize Indonesian phone number to international format (628xxx)
+     */
+    public function normalizePhone(string $phoneNumber): string
+    {
+        $cleaned = preg_replace('/[^0-9]/', '', $phoneNumber);
+
+        if (str_starts_with($cleaned, '08')) {
+            return '62' . substr($cleaned, 1);
+        }
+        if (str_starts_with($cleaned, '8')) {
+            return '62' . $cleaned;
+        }
+        if (str_starts_with($cleaned, '62')) {
+            return $cleaned;
+        }
+
+        return $cleaned;
+    }
+
+    /**
+     * Send WhatsApp Message via CloudChat API
+     */
+    public function sendMessage(string $phoneNumber, string $message, array $options = []): array
+    {
+        $normalizedPhone = $this->normalizePhone($phoneNumber);
+
+        if (!$this->isEnabled) {
+            return [
+                'success'             => false,
+                'provider_message_id' => null,
+                'status'              => 'FAILED',
+                'error'               => 'WhatsApp Gateway is currently disabled in system settings.',
+                'raw_response'        => null,
+            ];
+        }
+
+        // If no API credentials provided, simulate successful delivery in local dev/demo environment
+        if (empty($this->apiToken) || empty($this->apiUrl)) {
+            $simulatedId = 'SIM-' . strtoupper(uniqid());
+            log_message('info', "CloudChat Simulator: Message sent to {$normalizedPhone}: {$message}");
+            return [
+                'success'             => true,
+                'provider_message_id' => $simulatedId,
+                'status'              => 'SENT',
+                'error'               => null,
+                'raw_response'        => [
+                    'simulation' => true,
+                    'note'       => 'CloudChat API Token is empty. Running in simulation mode. Configure credentials in Admin Panel to deliver real messages.',
+                    'message_id' => $simulatedId,
+                ],
+            ];
+        }
+
+        $client = Services::curlrequest([
+            'base_uri' => $this->apiUrl,
+            'timeout'  => 15,
+            'http_errors' => false,
+        ]);
+
+        $payload = [
+            'receiver'    => $normalizedPhone,
+            'phone'       => $normalizedPhone,
+            'message'     => $message,
+            'instance_id' => $this->instanceId,
+        ];
+
+        $headers = [
+            'Authorization' => 'Bearer ' . $this->apiToken,
+            'token'         => $this->apiToken,
+            'Content-Type'  => 'application/json',
+            'Accept'        => 'application/json',
+        ];
+
+        // CloudChat API endpoint targets: try /send-message or /messages
+        $endpoint = '/send-message';
+        if (str_contains($this->apiUrl, 'messages')) {
+            $endpoint = '';
+        }
+
+        try {
+            $response = $client->post($endpoint, [
+                'headers' => $headers,
+                'json'    => $payload,
+            ]);
+
+            $statusCode = $response->getStatusCode();
+            $body = $response->getBody();
+            $data = json_decode($body, true);
+
+            if ($statusCode >= 200 && $statusCode < 300) {
+                $providerId = $data['id'] ?? $data['message_id'] ?? $data['data']['id'] ?? ('CC-' . uniqid());
+                return [
+                    'success'             => true,
+                    'provider_message_id' => (string) $providerId,
+                    'status'              => 'SENT',
+                    'error'               => null,
+                    'raw_response'        => $data ?? $body,
+                ];
+            }
+
+            $errorMsg = $data['message'] ?? $data['error'] ?? "HTTP error {$statusCode}: " . substr($body, 0, 150);
+            return [
+                'success'             => false,
+                'provider_message_id' => null,
+                'status'              => 'FAILED',
+                'error'               => $errorMsg,
+                'raw_response'        => $data ?? $body,
+            ];
+        } catch (\Throwable $e) {
+            log_message('error', 'CloudChat API request failed: ' . $e->getMessage());
+            return [
+                'success'             => false,
+                'provider_message_id' => null,
+                'status'              => 'FAILED',
+                'error'               => $e->getMessage(),
+                'raw_response'        => null,
+            ];
+        }
+    }
+
+    /**
+     * Test connection to CloudChat API
+     */
+    public function testConnection(): array
+    {
+        if (empty($this->apiUrl)) {
+            return [
+                'success' => false,
+                'message' => 'API URL belum dikonfigurasi.',
+                'details' => null,
+            ];
+        }
+
+        if (empty($this->apiToken)) {
+            return [
+                'success' => true,
+                'message' => 'Mode Simulator Aktif (API Token masih kosong, pesan akan disimulasikan).',
+                'details' => ['simulation_mode' => true],
+            ];
+        }
+
+        $client = Services::curlrequest([
+            'timeout'     => 10,
+            'http_errors' => false,
+        ]);
+
+        $headers = [
+            'Authorization' => 'Bearer ' . $this->apiToken,
+            'token'         => $this->apiToken,
+            'Accept'        => 'application/json',
+        ];
+
+        // Test status / profile / ping endpoint
+        $pingUrl = rtrim($this->apiUrl, '/') . '/status';
+
+        try {
+            $response = $client->get($pingUrl, [
+                'headers' => $headers,
+            ]);
+
+            $statusCode = $response->getStatusCode();
+            $body = $response->getBody();
+            $data = json_decode($body, true);
+
+            if ($statusCode >= 200 && $statusCode < 400) {
+                return [
+                    'success' => true,
+                    'message' => 'Koneksi ke CloudChat API Berhasil (' . $statusCode . ')',
+                    'details' => $data ?? $body,
+                ];
+            }
+
+            return [
+                'success' => false,
+                'message' => "CloudChat merespons kode {$statusCode}: " . ($data['message'] ?? substr($body, 0, 100)),
+                'details' => $data ?? $body,
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'success' => false,
+                'message' => 'Koneksi gagal: ' . $e->getMessage(),
+                'details' => null,
+            ];
+        }
+    }
+
+    /**
+     * Verify incoming webhook authenticity
+     */
+    public function verifyWebhook(string $payload, array $headers): bool
+    {
+        if (empty($this->webhookSecret)) {
+            return true; // Secret not enforced if not set
+        }
+
+        // Check header signature / token
+        $signatureHeader = $headers['x-webhook-secret'] ?? $headers['x-cloudchat-signature'] ?? $headers['token'] ?? null;
+        if ($signatureHeader && hash_equals($this->webhookSecret, $signatureHeader)) {
+            return true;
+        }
+
+        // HMAC verification if header is hash
+        if ($signatureHeader) {
+            $computed = hash_hmac('sha256', $payload, $this->webhookSecret);
+            if (hash_equals($computed, $signatureHeader)) {
+                return true;
+            }
+        }
+
+        // Allow query param token or json token as fallback
+        $json = json_decode($payload, true);
+        if (isset($json['secret']) && hash_equals($this->webhookSecret, $json['secret'])) {
+            return true;
+        }
+
+        return false;
+    }
+
+    // Getters
+    public function getApiUrl(): string { return $this->apiUrl; }
+    public function getInstanceId(): string { return $this->instanceId; }
+    public function isEnabled(): bool { return $this->isEnabled; }
+    public function getGatewayNumber(): ?string { return $this->gatewayNumber; }
+}

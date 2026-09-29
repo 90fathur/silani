@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="gradShield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a" />
+      <stop offset="50%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <linearGradient id="gradGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="50%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#d97706" />
+    </linearGradient>
+  </defs>
+  <!-- Shield Outer -->
+  <path d="M120 16 C165 24, 206 48, 206 96 C206 160, 160 205, 120 224 C80 205, 34 160, 34 96 C34 48, 75 24, 120 16 Z" fill="url(#gradShield)" stroke="#fcd34d" stroke-width="6" />
+  <!-- Inner Shield -->
+  <path d="M120 28 C158 35, 192 56, 192 98 C192 152, 153 192, 120 209 C87 192, 48 152, 48 98 C48 56, 82 35, 120 28 Z" fill="#0f172a" opacity="0.4" />
+  <!-- Polewali Mandar Sandeq Sail Motif & Signal Waves -->
+  <path d="M120 45 L158 135 L120 120 L82 135 Z" fill="url(#gradGold)" />
+  <line x1="120" y1="40" x2="120" y2="165" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
+  <!-- Antenna & Network Nodes -->
+  <circle cx="120" cy="42" r="7" fill="#38bdf8" stroke="#ffffff" stroke-width="2" />
+  <!-- Wifi Signal Arcs -->
+  <path d="M100 80 A30 30 0 0 1 140 80" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.9" />
+  <path d="M88 66 A46 46 0 0 1 152 66" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+  <path d="M76 52 A62 62 0 0 1 164 52" fill="none" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" />
+  <!-- Base Banner / Ribbon -->
+  <path d="M60 160 Q120 180 180 160 L188 178 Q120 200 52 178 Z" fill="#b91c1c" stroke="#fcd34d" stroke-width="2" />
+  <text x="120" y="174" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="1.5">POLMAN</text>
+</svg>

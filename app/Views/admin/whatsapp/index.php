@@ -1,0 +1,315 @@
+<?= $this->extend('admin/layout') ?>
+
+<?= $this->section('content') ?>
+
+<!-- Gateway Connection Status & Counter Cards -->
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+  <div style="display: flex; align-items: center; gap: 12px;">
+    <?php if ($isEnabled): ?>
+      <span class="badge-admin SELESAI" style="font-size: 12px; padding: 4px 10px;">
+        ● Gateway Aktif
+      </span>
+    <?php else: ?>
+      <span class="badge-admin DITOLAK" style="font-size: 12px; padding: 4px 10px;">
+        ● Gateway Nonaktif
+      </span>
+    <?php endif; ?>
+
+    <span style="font-size: 12px; color: var(--admin-text-muted);">
+      Provider: <strong>CloudChat WhatsApp API</strong>
+      <?= !empty($gatewayNumber) ? ' (No: ' . esc($gatewayNumber) . ')' : '' ?>
+    </span>
+  </div>
+
+  <div style="display: flex; gap: 8px;">
+    <form action="<?= site_url('admin/whatsapp/test-connection') ?>" method="post" style="display: inline;">
+      <?= csrf_field() ?>
+      <button type="submit" class="btn-admin btn-admin-outline">
+        ⚡ Cek Koneksi (Ping)
+      </button>
+    </form>
+
+    <button type="button" onclick="openModal('modal_test_message')" class="btn-admin btn-admin-primary">
+      📤 Kirim Pesan Tes
+    </button>
+
+    <form action="<?= site_url('admin/whatsapp/process-queue') ?>" method="post" style="display: inline;">
+      <?= csrf_field() ?>
+      <button type="submit" class="btn-admin btn-admin-warning">
+        🔄 Proses Antrean (<?= $stats['pending'] ?>)
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Metric Counters -->
+<div class="metric-grid">
+  <div class="metric-card">
+    <div class="metric-header">
+      <span class="metric-label">Pesan Hari Ini</span>
+      <div class="metric-icon-wrap" style="background:#eff6ff; color:#2563eb;">💬</div>
+    </div>
+    <div class="metric-value"><?= number_format($stats['total_today']) ?></div>
+    <span class="metric-sub">Total inbound + outbound</span>
+  </div>
+
+  <div class="metric-card" style="border-left: 3px solid #10b981;">
+    <div class="metric-header">
+      <span class="metric-label">Berhasil Terkirim</span>
+      <div class="metric-icon-wrap" style="background:#ecfdf5; color:#059669;">✓</div>
+    </div>
+    <div class="metric-value" style="color:#059669;"><?= number_format($stats['success']) ?></div>
+    <span class="metric-sub">Terkirim / Terbaca</span>
+  </div>
+
+  <div class="metric-card" style="border-left: 3px solid #ef4444;">
+    <div class="metric-header">
+      <span class="metric-label">Gagal Terkirim</span>
+      <div class="metric-icon-wrap" style="background:#fef2f2; color:#dc2626;">✗</div>
+    </div>
+    <div class="metric-value" style="color:#dc2626;"><?= number_format($stats['failed']) ?></div>
+    <span class="metric-sub">Perlu kirim ulang</span>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-header">
+      <span class="metric-label">Pesan Masuk (Bot)</span>
+      <div class="metric-icon-wrap" style="background:#fdf4ff; color:#a21caf;">📥</div>
+    </div>
+    <div class="metric-value"><?= number_format($stats['inbound']) ?></div>
+    <span class="metric-sub">Incoming messages</span>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-header">
+      <span class="metric-label">Pesan Keluar</span>
+      <div class="metric-icon-wrap" style="background:#f0f9ff; color:#0284c7;">📤</div>
+    </div>
+    <div class="metric-value"><?= number_format($stats['outbound']) ?></div>
+    <span class="metric-sub">Outgoing notifications</span>
+  </div>
+
+  <div class="metric-card" style="border-left: 3px solid #f59e0b;">
+    <div class="metric-header">
+      <span class="metric-label">Antrean Tertunda</span>
+      <div class="metric-icon-wrap" style="background:#fffbeb; color:#d97706;">⏳</div>
+    </div>
+    <div class="metric-value" style="color:#d97706;"><?= number_format($stats['pending']) ?></div>
+    <span class="metric-sub">Pending Queue Job</span>
+  </div>
+</div>
+
+<!-- Configuration Form Card -->
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div class="admin-card-title">
+      <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Konfigurasi CloudChat WhatsApp Gateway API
+    </div>
+    <span style="font-size: 11px; color: #16a34a; font-weight: 600;">🔒 Token tersimpan aman & terenkripsi di server</span>
+  </div>
+
+  <div class="admin-card-body">
+    <form action="<?= site_url('admin/whatsapp/update-settings') ?>" method="post">
+      <?= csrf_field() ?>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 12px;">
+        <div>
+          <label style="display:block; font-weight:600; font-size:11.5px; margin-bottom:4px;">API URL Endpoint:</label>
+          <input type="text" name="api_url" value="<?= esc($settings['api_url']) ?>" class="filter-input" style="width: 100%;" placeholder="https://api.cloudchat.id/v1" required>
+        </div>
+
+        <div>
+          <label style="display:block; font-weight:600; font-size:11.5px; margin-bottom:4px;">API Token CloudChat:</label>
+          <input type="password" name="api_token" class="filter-input" style="width: 100%;" placeholder="<?= $maskedToken ?: 'Masukkan token API baru' ?>">
+          <span style="font-size: 10px; color: var(--admin-text-muted);">Biarkan kosong jika tidak ingin mengubah token yang tersimpan.</span>
+        </div>
+
+        <div>
+          <label style="display:block; font-weight:600; font-size:11.5px; margin-bottom:4px;">Instance / Device ID:</label>
+          <input type="text" name="instance_id" value="<?= esc($settings['instance_id']) ?>" class="filter-input" style="width: 100%;" placeholder="inst_123456">
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 14px;">
+        <div>
+          <label style="display:block; font-weight:600; font-size:11.5px; margin-bottom:4px;">Nomor Pengirim Gateway:</label>
+          <input type="text" name="gateway_number" value="<?= esc($settings['gateway_number']) ?>" class="filter-input" style="width: 100%;" placeholder="081242334400">
+        </div>
+
+        <div>
+          <label style="display:block; font-weight:600; font-size:11.5px; margin-bottom:4px;">Webhook Secret / Signature Token:</label>
+          <input type="text" name="webhook_secret" value="<?= esc($settings['webhook_secret']) ?>" class="filter-input" style="width: 100%; font-family:var(--admin-font-mono);">
+        </div>
+
+        <div>
+          <label style="display:block; font-weight:600; font-size:11.5px; margin-bottom:4px;">Status Gateway WhatsApp:</label>
+          <div style="margin-top: 6px;">
+            <label style="font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+              <input type="checkbox" name="is_enabled" value="1" <?= $settings['is_enabled'] ? 'checked' : '' ?>>
+              <span>Aktifkan pengiriman pesan otomatis</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Webhook URL Display for copy-paste to CloudChat Dashboard -->
+      <div style="background: #f8fafc; border: 1px solid var(--admin-border); border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;">
+        <div>
+          <strong style="font-size: 11px; color: #334155; display: block;">Webhook Callback URL (Pasang di Dashboard CloudChat Anda):</strong>
+          <code class="mono" id="webhook_url_text" style="color: #2563eb; font-weight: 700; font-size: 12px;"><?= esc($settings['webhook_url'] ?: site_url('api/webhooks/cloudchat')) ?></code>
+        </div>
+        <button type="button" class="btn-admin btn-admin-outline btn-admin-xs" onclick="navigator.clipboard.writeText(document.getElementById('webhook_url_text').innerText); alert('URL Webhook berhasil disalin!');">
+          📋 Salin URL
+        </button>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="submit" class="btn-admin btn-admin-primary">
+          Simpan Konfigurasi Gateway
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Message Logs Table Card -->
+<div class="admin-card">
+  <div class="admin-card-header">
+    <div class="admin-card-title">
+      <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Log Riwayat Pesan WhatsApp
+    </div>
+
+    <!-- Filter Form -->
+    <form action="<?= site_url('admin/whatsapp') ?>" method="get" style="display:flex; align-items:center; gap:6px;">
+      <select name="status" class="filter-input" style="padding: 3px 6px; font-size: 11px;">
+        <option value="">-- Status --</option>
+        <option value="SENT" <?= ($filters['status'] ?? '') === 'SENT' ? 'selected' : '' ?>>SENT</option>
+        <option value="DELIVERED" <?= ($filters['status'] ?? '') === 'DELIVERED' ? 'selected' : '' ?>>DELIVERED</option>
+        <option value="READ" <?= ($filters['status'] ?? '') === 'READ' ? 'selected' : '' ?>>READ</option>
+        <option value="PENDING" <?= ($filters['status'] ?? '') === 'PENDING' ? 'selected' : '' ?>>PENDING</option>
+        <option value="FAILED" <?= ($filters['status'] ?? '') === 'FAILED' ? 'selected' : '' ?>>FAILED</option>
+      </select>
+
+      <select name="direction" class="filter-input" style="padding: 3px 6px; font-size: 11px;">
+        <option value="">-- Arah --</option>
+        <option value="OUTBOUND" <?= ($filters['direction'] ?? '') === 'OUTBOUND' ? 'selected' : '' ?>>OUTBOUND (Keluar)</option>
+        <option value="INBOUND" <?= ($filters['direction'] ?? '') === 'INBOUND' ? 'selected' : '' ?>>INBOUND (Masuk)</option>
+      </select>
+
+      <input type="text" name="search" value="<?= esc($filters['search'] ?? '') ?>" class="filter-input" placeholder="Cari nomor/tiket..." style="padding: 3px 6px; font-size: 11px; width: 130px;">
+      <button type="submit" class="btn-admin btn-admin-primary btn-admin-xs">Filter</button>
+    </form>
+  </div>
+
+  <div class="admin-card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th style="width: 50px;">ID</th>
+            <th style="width: 80px;">Arah</th>
+            <th style="width: 120px;">Nomor WA</th>
+            <th style="width: 120px;">Tiket Terkait</th>
+            <th>Isi Pesan (Preview)</th>
+            <th style="width: 90px; text-align: center;">Status</th>
+            <th style="width: 110px;">Waktu</th>
+            <th style="width: 90px; text-align: center;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <?php if (!empty($logs)): ?>
+            <?php foreach ($logs as $l): ?>
+              <tr>
+                <td class="mono">#<?= $l['id'] ?></td>
+                <td>
+                  <?php if ($l['direction'] === 'OUTBOUND'): ?>
+                    <span style="color: #2563eb; font-weight: 600;">📤 Out</span>
+                  <?php else: ?>
+                    <span style="color: #a21caf; font-weight: 600;">📥 In</span>
+                  <?php endif; ?>
+                </td>
+                <td class="mono" style="font-weight: 600;">
+                  <?= esc($l['phone_number']) ?>
+                </td>
+                <td class="mono">
+                  <?php if (!empty($l['ticket_number'])): ?>
+                    <a href="<?= site_url('admin/complaints/detail/' . $l['complaint_id']) ?>" style="font-weight: 700;">
+                      <?= esc($l['ticket_number']) ?>
+                    </a>
+                  <?php else: ?>
+                    <span style="color: var(--admin-text-muted);">-</span>
+                  <?php endif; ?>
+                </td>
+                <td style="max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  <?= esc(substr(strip_tags($l['message']), 0, 90)) ?>...
+                </td>
+                <td style="text-align: center;">
+                  <span class="badge-admin <?= esc($l['status']) ?>">
+                    <?= esc($l['status']) ?>
+                  </span>
+                </td>
+                <td style="font-size: 11px; color: var(--admin-text-muted);">
+                  <?= date('d/m/Y H:i', strtotime($l['created_at'])) ?>
+                </td>
+                <td style="text-align: center;">
+                  <?php if ($l['direction'] === 'OUTBOUND' && in_array($l['status'], ['FAILED', 'PENDING'])): ?>
+                    <form action="<?= site_url('admin/whatsapp/resend/' . $l['id']) ?>" method="post" style="display:inline;">
+                      <?= csrf_field() ?>
+                      <button type="submit" class="btn-admin btn-admin-primary btn-admin-xs" title="Kirim Ulang Pesan">
+                        🔄 Kirim Ulang
+                      </button>
+                    </form>
+                  <?php else: ?>
+                    <span style="font-size: 10px; color: #10b981;">✓ Selesai</span>
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          <?php else: ?>
+            <tr>
+              <td colspan="8" style="text-align: center; padding: 24px; color: var(--admin-text-muted);">
+                Belum ada riwayat pesan WhatsApp yang sesuai.
+              </td>
+            </tr>
+          <?php endif; ?>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Send Test Message -->
+<div class="admin-modal-backdrop" id="modal_test_message">
+  <div class="admin-modal">
+    <div class="admin-modal-header">
+      <div class="admin-modal-title">📤 Kirim Pesan Tes WhatsApp</div>
+      <button class="admin-modal-close" onclick="closeModal('modal_test_message')">&times;</button>
+    </div>
+    <form action="<?= site_url('admin/whatsapp/test-message') ?>" method="post">
+      <?= csrf_field() ?>
+      <div class="admin-modal-body">
+        <p style="font-size: 11.5px; color: #475569; margin-bottom: 12px;">
+          Gunakan fitur ini untuk memvalidasi apakah koneksi CloudChat API berhasil mengirimkan pesan langsung ke nomor WhatsApp Anda.
+        </p>
+
+        <div style="margin-bottom: 12px;">
+          <label style="display:block; font-weight:600; margin-bottom:4px; font-size:11.5px;">Nomor WhatsApp Tujuan:</label>
+          <input type="text" name="test_phone" class="filter-input" style="width: 100%;" placeholder="Contoh: 081234567890" required>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label style="display:block; font-weight:600; margin-bottom:4px; font-size:11.5px;">Isi Pesan Tes:</label>
+          <textarea name="test_message" rows="3" class="filter-input" style="width: 100%;" required>Halo! Ini adalah pesan tes koneksi WhatsApp Gateway SILANI POLMAN - Kabupaten Polewali Mandar.</textarea>
+        </div>
+      </div>
+      <div class="admin-modal-footer">
+        <button type="button" class="btn-admin btn-admin-outline" onclick="closeModal('modal_test_message')">Batal</button>
+        <button type="submit" class="btn-admin btn-admin-primary">Kirim Pesan Sekarang</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<?= $this->endSection() ?>

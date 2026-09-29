@@ -1,0 +1,433 @@
+<?= $this->extend('admin/layout') ?>
+
+<?= $this->section('content') ?>
+
+<!-- Action Header Bar -->
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+  <div style="display: flex; align-items: center; gap: 10px;">
+    <a href="<?= site_url('admin/complaints') ?>" class="btn-admin btn-admin-outline" title="Kembali ke Daftar">
+      ← Kembali
+    </a>
+    <h3 style="font-size: 14px; font-weight: 800; color: #0f172a; margin: 0;">
+      TIKET: <span class="mono" style="color: #2563eb;"><?= esc($complaint['ticket_number']) ?></span>
+    </h3>
+    <span class="badge-admin <?= esc($complaint['status']) ?>" style="font-size: 11px; padding: 3px 10px;">
+      <?= esc($complaint['status']) ?>
+    </span>
+  </div>
+
+  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+    <!-- Modal Triggers -->
+    <button type="button" onclick="openModal('modal_assign_tech')" class="btn-admin btn-admin-primary" title="Teruskan laporan ke WhatsApp teknisi">
+      📲 Teruskan ke Tim Teknis (WA)
+    </button>
+
+    <button type="button" onclick="openModal('modal_update_status')" class="btn-admin btn-admin-warning">
+      ⚙️ Ubah Status
+    </button>
+
+    <button type="button" onclick="openModal('modal_resolve')" class="btn-admin btn-admin-success">
+      ✓ Tandai Selesai
+    </button>
+
+    <a href="<?= site_url('tracking/' . $complaint['tracking_token']) ?>" target="_blank" class="btn-admin btn-admin-outline" title="Lihat Tampilan Publik Pelapor">
+      🔗 Link Tracking
+    </a>
+
+    <form action="<?= site_url('admin/complaints/delete/' . $complaint['id']) ?>" method="post" style="display:inline;" onsubmit="return confirmDelete('Hapus tiket aduan ini secara permanen?');">
+      <?= csrf_field() ?>
+      <button type="submit" class="btn-admin btn-admin-danger" title="Hapus Laporan">
+        🗑️
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- Main Detail Grid -->
+<div class="detail-grid">
+  
+  <!-- Left Column: Details & Technical Resolution -->
+  <div>
+    
+    <!-- General Information Card -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Informasi Pengaduan & Identitas
+        </div>
+        <span style="font-size: 11px; color: var(--admin-text-muted);">
+          Dibuat: <?= date('d M Y, H:i', strtotime($complaint['created_at'])) ?> WITA
+        </span>
+      </div>
+
+      <div class="admin-card-body" style="padding: 0;">
+        <table class="info-table">
+          <tr>
+            <td class="label">Organisasi Perangkat Daerah</td>
+            <td class="val"><strong><?= esc($complaint['opd_name']) ?></strong></td>
+          </tr>
+          <tr>
+            <td class="label">Nama Pelapor</td>
+            <td class="val"><?= esc($complaint['reporter_name']) ?></td>
+          </tr>
+          <tr>
+            <td class="label">Jabatan / Bagian</td>
+            <td class="val"><?= esc($complaint['reporter_position'] ?? '-') ?></td>
+          </tr>
+          <tr>
+            <td class="label">Nomor WhatsApp</td>
+            <td class="val">
+              <a href="https://wa.me/<?= preg_replace('/[^0-9]/', '', $complaint['reporter_phone']) ?>" target="_blank" style="color: #16a34a; font-family: var(--admin-font-mono); font-weight: 700;">
+                <?= esc($complaint['reporter_phone']) ?> 💬
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td class="label">Jenis Gangguan</td>
+            <td class="val">
+              <span style="font-weight: 700; color: #b91c1c;"><?= esc($complaint['category_name']) ?></span>
+              <span style="font-size: 10.5px; color: var(--admin-text-muted);"> (Tingkat Keparahan: <?= ucfirst(esc($complaint['severity_level'])) ?>)</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="label">Lokasi / Ruangan</td>
+            <td class="val"><?= esc($complaint['location']) ?></td>
+          </tr>
+          <tr>
+            <td class="label">Waktu Gangguan</td>
+            <td class="val"><?= date('d F Y, H:i', strtotime($complaint['incident_at'])) ?> WITA</td>
+          </tr>
+          <tr>
+            <td class="label">Serial Number</td>
+            <td class="val"><?= esc($complaint['serial_number'] ?? '-') ?></td>
+          </tr>
+          <tr>
+            <td class="label">Uraian Kendala</td>
+            <td class="val" style="line-height: 1.5;"><?= nl2br(esc($complaint['description'])) ?></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Foto Pelapor Card -->
+    <?php if (!empty($reporterPhotos)): ?>
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <div class="admin-card-title">
+            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Foto Dilampirkan Pelapor (<?= count($reporterPhotos) ?> Foto)
+          </div>
+        </div>
+        <div class="admin-card-body">
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px;">
+            <?php foreach ($reporterPhotos as $photo): ?>
+              <a href="<?= base_url(esc($photo['file_path'])) ?>" target="_blank" style="border: 1px solid var(--admin-border); border-radius: 4px; overflow: hidden; display: block; height: 110px;">
+                <img src="<?= base_url(esc($photo['file_path'])) ?>" alt="Foto Aduan" style="width: 100%; height: 100%; object-fit: cover;">
+              </a>
+            <?php endforeach; ?>
+          </div>
+        </div>
+      </div>
+    <?php endif; ?>
+
+    <!-- Technical Resolution Card (If Selesai) -->
+    <?php if ($complaint['status'] === 'SELESAI' || !empty($complaint['resolved_at'])): ?>
+      <div class="admin-card" style="border-left: 3px solid #10b981;">
+        <div class="admin-card-header" style="background: #f0fdf4;">
+          <div class="admin-card-title" style="color: #065f46;">
+            ✓ Rincian Tindakan Penanganan Selesai
+          </div>
+          <span style="font-size: 11px; color: #047857;">
+            Selesai: <?= date('d M Y, H:i', strtotime($complaint['resolved_at'])) ?> WITA
+          </span>
+        </div>
+        <div class="admin-card-body">
+          <div style="display: flex; flex-direction: column; gap: 10px; font-size: 12px;">
+            <div>
+              <strong style="color: #065f46; display: block; font-size: 11px;">🔍 PENYEBAB MASALAH:</strong>
+              <div style="background: #f8fafc; padding: 8px 10px; border-radius: 4px; border: 1px solid #e2e8f0;">
+                <?= nl2br(esc($complaint['root_cause'] ?? '-')) ?>
+              </div>
+            </div>
+
+            <div>
+              <strong style="color: #065f46; display: block; font-size: 11px;">🛠️ TINDAKAN / PENANGANAN:</strong>
+              <div style="background: #f8fafc; padding: 8px 10px; border-radius: 4px; border: 1px solid #e2e8f0;">
+                <?= nl2br(esc($complaint['action_taken'] ?? '-')) ?>
+              </div>
+            </div>
+
+            <div>
+              <strong style="color: #065f46; display: block; font-size: 11px;">💡 SOLUSI / PENCEGAHAN:</strong>
+              <div style="background: #f8fafc; padding: 8px 10px; border-radius: 4px; border: 1px solid #e2e8f0;">
+                <?= nl2br(esc($complaint['solution'] ?? '-')) ?>
+              </div>
+            </div>
+
+            <?php if (!empty($resolutionPhotos)): ?>
+              <div>
+                <strong style="color: #065f46; display: block; font-size: 11px; margin-bottom: 4px;">📷 BUKTI FOTO SETELAH PENANGANAN:</strong>
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px;">
+                  <?php foreach ($resolutionPhotos as $rP): ?>
+                    <a href="<?= base_url(esc($rP['file_path'])) ?>" target="_blank" style="border: 1px solid var(--admin-border); border-radius: 4px; overflow: hidden; display: block; height: 100px;">
+                      <img src="<?= base_url(esc($rP['file_path'])) ?>" alt="Bukti Penanganan" style="width: 100%; height: 100%; object-fit: cover;">
+                    </a>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
+    <?php endif; ?>
+
+    <!-- Timeline History Log -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Audit Timeline & Riwayat Perubahan Status
+        </div>
+      </div>
+      <div class="admin-card-body">
+        <div class="timeline-vertical" style="margin-top: 0;">
+          <?php foreach ($histories as $h): ?>
+            <div class="timeline-node" style="margin-bottom: 14px;">
+              <div class="timeline-time">
+                <?= date('d M Y H:i', strtotime($h['created_at'])) ?> WITA
+              </div>
+              <div class="timeline-header" style="font-size: 12px;">
+                <span class="badge-admin <?= esc($h['status_to']) ?>" style="font-size: 9.5px; padding: 1px 5px;">
+                  <?= esc($h['status_to']) ?>
+                </span>
+                <span style="font-weight: 600; color: #0f172a;">Oleh: <?= esc($h['actor_name']) ?></span>
+                <span style="color: #64748b; font-size: 10.5px;">(<?= esc($h['actor_role']) ?>)</span>
+              </div>
+              <?php if (!empty($h['notes'])): ?>
+                <div class="timeline-body" style="font-size: 11.5px; padding: 6px 10px; margin-top: 3px;">
+                  <?= nl2br(esc($h['notes'])) ?>
+                </div>
+              <?php endif; ?>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right Column: Status & Assignment Controls, Quick Note, WhatsApp Log -->
+  <div>
+    
+    <!-- Status & Technician Summary Card -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">Status Penanganan</div>
+      </div>
+      <div class="admin-card-body" style="display: flex; flex-direction: column; gap: 10px;">
+        <div>
+          <span style="font-size: 10.5px; color: var(--admin-text-muted); text-transform: uppercase; font-weight: 600;">Status Terkini</span>
+          <div style="margin-top: 2px;">
+            <span class="badge-admin <?= esc($complaint['status']) ?>" style="font-size: 12px; padding: 4px 10px;">
+              ● <?= esc($complaint['status']) ?>
+            </span>
+          </div>
+        </div>
+
+        <div>
+          <span style="font-size: 10.5px; color: var(--admin-text-muted); text-transform: uppercase; font-weight: 600;">Teknisi Bertugas</span>
+          <div style="font-size: 12.5px; font-weight: 700; color: #0f172a; margin-top: 2px;">
+            <?= esc($complaint['technician_name'] ?: 'Belum ditugaskan') ?>
+          </div>
+          <?php if (!empty($complaint['technician_phone'])): ?>
+            <a href="https://wa.me/<?= preg_replace('/[^0-9]/', '', $complaint['technician_phone']) ?>" target="_blank" style="font-size: 11px; color: #16a34a; font-family: var(--admin-font-mono);">
+              <?= esc($complaint['technician_phone']) ?>
+            </a>
+          <?php endif; ?>
+        </div>
+
+        <div>
+          <span style="font-size: 10.5px; color: var(--admin-text-muted); text-transform: uppercase; font-weight: 600;">Konfirmasi Pelapor</span>
+          <div style="font-size: 11.5px; margin-top: 2px;">
+            <?php if ($complaint['reporter_confirmed']): ?>
+              <span style="color: #059669; font-weight: 700;">✓ Dikonfirmasi Selesai</span>
+            <?php else: ?>
+              <span style="color: var(--admin-text-muted);">Belum dikonfirmasi pelapor</span>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Internal Note Box -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">Tambah Catatan Internal</div>
+      </div>
+      <div class="admin-card-body">
+        <form action="<?= site_url('admin/complaints/add-note/' . $complaint['id']) ?>" method="post">
+          <?= csrf_field() ?>
+          <textarea name="note" rows="3" class="filter-input" style="width: 100%; margin-bottom: 8px;" placeholder="Tuliskan catatan teknis, pengecekan, atau update internal..." required></textarea>
+          <button type="submit" class="btn-admin btn-admin-primary" style="width: 100%; justify-content: center;">
+            Simpan Catatan ke Timeline
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- WhatsApp Logs Box for this Complaint -->
+    <div class="admin-card">
+      <div class="admin-card-header">
+        <div class="admin-card-title">
+          <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.071.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.086s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12 0 2.159.57 4.186 1.564 5.942l-1.564 5.716 5.86-1.536c1.716.945 3.69 1.488 5.79 1.488 6.627 0 12-5.373 12-12 0-6.627-5.373-12-12-12z"/></svg>
+          Notifikasi WhatsApp (<?= count($waMessages) ?>)
+        </div>
+      </div>
+      <div class="admin-card-body" style="padding: 0;">
+        <?php if (!empty($waMessages)): ?>
+          <div style="max-height: 250px; overflow-y: auto;">
+            <?php foreach ($waMessages as $wm): ?>
+              <div style="padding: 8px 12px; border-bottom: 1px solid #f1f5f9; font-size: 11px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                  <span class="mono" style="font-weight: 600;"><?= esc($wm['phone_number']) ?></span>
+                  <span class="badge-admin <?= esc($wm['status']) ?>" style="font-size: 9px; padding: 1px 4px;">
+                    <?= esc($wm['status']) ?>
+                  </span>
+                </div>
+                <div style="color: var(--admin-text-muted); font-size: 10px;">
+                  <?= date('d M H:i', strtotime($wm['created_at'])) ?>
+                  <?= !empty($wm['sent_at']) ? '• Terkirim ' . date('H:i', strtotime($wm['sent_at'])) : '' ?>
+                </div>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        <?php else: ?>
+          <div style="padding: 14px; text-align: center; color: var(--admin-text-muted); font-size: 11px;">
+            Belum ada log pesan WhatsApp untuk tiket ini.
+          </div>
+        <?php endif; ?>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Modal 1: Assign Technician -->
+<div class="admin-modal-backdrop" id="modal_assign_tech">
+  <div class="admin-modal">
+    <div class="admin-modal-header">
+      <div class="admin-modal-title">📲 Teruskan Aduan ke Tim Teknis via WhatsApp</div>
+      <button class="admin-modal-close" onclick="closeModal('modal_assign_tech')">&times;</button>
+    </div>
+    <form action="<?= site_url('admin/complaints/assign-technician/' . $complaint['id']) ?>" method="post">
+      <?= csrf_field() ?>
+      <div class="admin-modal-body">
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 4px; padding: 8px 10px; margin-bottom: 12px; font-size: 11px; color: #1e40af; line-height: 1.45;">
+          <strong>Alur Kerja Tanpa Akun Web:</strong><br>
+          Dinas Kominfo memantau aduan OPD dan meneruskannya ke Tim Teknis. Rincian tiket gangguan dan tautan foto publik akan otomatis dikirimkan ke WhatsApp teknisi. Teknisi merespons pengerjaan langsung via WhatsApp (ketik <code>PROSES_<?= esc($complaint['ticket_number']) ?></code> dan <code>SELESAI_<?= esc($complaint['ticket_number']) ?></code>).
+        </div>
+
+        <p style="font-size: 11.5px; color: #475569; margin-bottom: 10px;">
+          Pilih teknisi yang akan menangani gangguan di <strong><?= esc($complaint['opd_name']) ?></strong>:
+        </p>
+
+        <div style="margin-bottom: 12px;">
+          <label style="display:block; font-weight:600; margin-bottom:4px; font-size:11.5px;">Pilih Teknisi Lapangan:</label>
+          <select name="technician_id" class="filter-input" style="width: 100%;" required>
+            <option value="">-- Pilih Teknisi Jaringan --</option>
+            <?php foreach ($technicians as $tech): ?>
+              <option value="<?= $tech['id'] ?>" <?= $complaint['technician_id'] == $tech['id'] ? 'selected' : '' ?>>
+                <?= esc($tech['name']) ?> (WA: <?= esc($tech['phone']) ?>) - <?= esc($tech['specialization'] ?? 'Umum') ?> [<?= strtoupper(esc($tech['status'])) ?>]
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      </div>
+      <div class="admin-modal-footer">
+        <button type="button" class="btn-admin btn-admin-outline" onclick="closeModal('modal_assign_tech')">Batal</button>
+        <button type="submit" class="btn-admin btn-admin-primary">Kirim Penugasan ke WhatsApp Teknisi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 2: Update Status -->
+<div class="admin-modal-backdrop" id="modal_update_status">
+  <div class="admin-modal">
+    <div class="admin-modal-header">
+      <div class="admin-modal-title">⚙️ Perbarui Status Aduan</div>
+      <button class="admin-modal-close" onclick="closeModal('modal_update_status')">&times;</button>
+    </div>
+    <form action="<?= site_url('admin/complaints/update-status/' . $complaint['id']) ?>" method="post">
+      <?= csrf_field() ?>
+      <div class="admin-modal-body">
+        <div style="margin-bottom: 12px;">
+          <label style="display:block; font-weight:600; margin-bottom:4px; font-size:11.5px;">Pilih Status Baru:</label>
+          <select name="status" class="filter-input" style="width: 100%;" required>
+            <option value="DIVERIFIKASI" <?= $complaint['status'] === 'DIVERIFIKASI' ? 'selected' : '' ?>>DIVERIFIKASI (Aduan disetujui helpdesk)</option>
+            <option value="DIPROSES" <?= $complaint['status'] === 'DIPROSES' ? 'selected' : '' ?>>DIPROSES (Teknisi mulai menangani)</option>
+            <option value="MENUNGGU" <?= $complaint['status'] === 'MENUNGGU' ? 'selected' : '' ?>>MENUNGGU (Menunggu sparepart/vendor/pihak ketiga)</option>
+            <option value="DITOLAK" <?= $complaint['status'] === 'DITOLAK' ? 'selected' : '' ?>>DITOLAK (Aduan tidak valid/duplikat)</option>
+            <option value="BARU" <?= $complaint['status'] === 'BARU' ? 'selected' : '' ?>>BARU (Kembalikan ke antrean baru)</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label style="display:block; font-weight:600; margin-bottom:4px; font-size:11.5px;">Catatan Perubahan (Akan dikirim ke Pelapor jika ada):</label>
+          <textarea name="notes" rows="3" class="filter-input" style="width: 100%;" placeholder="Alasan penolakan / komponen yang ditunggu..."></textarea>
+        </div>
+      </div>
+      <div class="admin-modal-footer">
+        <button type="button" class="btn-admin btn-admin-outline" onclick="closeModal('modal_update_status')">Batal</button>
+        <button type="submit" class="btn-admin btn-admin-warning">Simpan & Kirim Notifikasi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal 3: Resolve (Mark Selesai) -->
+<div class="admin-modal-backdrop" id="modal_resolve">
+  <div class="admin-modal" style="max-width: 560px;">
+    <div class="admin-modal-header" style="background: #f0fdf4;">
+      <div class="admin-modal-title" style="color: #065f46;">✓ Tandai Selesai (Penyelesaian Tiket)</div>
+      <button class="admin-modal-close" onclick="closeModal('modal_resolve')">&times;</button>
+    </div>
+    <form action="<?= site_url('admin/complaints/resolve/' . $complaint['id']) ?>" method="post" enctype="multipart/form-data">
+      <?= csrf_field() ?>
+      <div class="admin-modal-body">
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 10px; border-radius: 6px; font-size: 11px; color: #1e40af; margin-bottom: 12px;">
+          Untuk menyelesaikan aduan, seluruh rincian teknis penanganan dan bukti foto wajib diisi lengkap.
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <label style="display:block; font-weight:700; margin-bottom:3px; font-size:11.5px; color: #0f172a;">1. Penyebab Masalah (Root Cause) <span style="color:#ef4444;">*</span></label>
+          <textarea name="root_cause" rows="2" class="filter-input" style="width: 100%;" placeholder="Contoh: Core fiber optic putus di tiang KM 2 akibat pohon tumbang..." required><?= esc($complaint['root_cause'] ?? '') ?></textarea>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <label style="display:block; font-weight:700; margin-bottom:3px; font-size:11.5px; color: #0f172a;">2. Tindakan Penanganan yang Dilakukan <span style="color:#ef4444;">*</span></label>
+          <textarea name="action_taken" rows="2" class="filter-input" style="width: 100%;" placeholder="Contoh: Dilakukan splicing ulang kabel FO, penggantian patch cord, dan reboot modem..." required><?= esc($complaint['action_taken'] ?? '') ?></textarea>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <label style="display:block; font-weight:700; margin-bottom:3px; font-size:11.5px; color: #0f172a;">3. Solusi Jangka Panjang / Rekomendasi <span style="color:#ef4444;">*</span></label>
+          <textarea name="solution" rows="2" class="filter-input" style="width: 100%;" placeholder="Contoh: Jalur kabel telah dirapikan dan diamankan dengan klem tiang baru..." required><?= esc($complaint['solution'] ?? '') ?></textarea>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <label style="display:block; font-weight:700; margin-bottom:3px; font-size:11.5px; color: #0f172a;">4. Foto Setelah Penanganan (Bukti Selesai) <span style="color:#ef4444;">*</span></label>
+          <input type="file" name="resolution_photo" accept="image/*" class="filter-input" style="width: 100%; padding: 6px;" required>
+          <span style="font-size: 10.5px; color: var(--admin-text-muted);">Format JPG/PNG/WebP, maksimal 5MB.</span>
+        </div>
+      </div>
+      <div class="admin-modal-footer">
+        <button type="button" class="btn-admin btn-admin-outline" onclick="closeModal('modal_resolve')">Batal</button>
+        <button type="submit" class="btn-admin btn-admin-success">Simpan Selesai & Kirim WA Pelapor</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<?= $this->endSection() ?>

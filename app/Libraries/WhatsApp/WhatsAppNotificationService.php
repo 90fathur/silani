@@ -1,0 +1,344 @@
+<?php
+
+namespace App\Libraries\WhatsApp;
+
+use App\Jobs\SendWhatsAppNotificationJob;
+
+class WhatsAppNotificationService
+{
+    protected $db;
+    protected CloudChatService $gateway;
+
+    public function __construct()
+    {
+        $this->db = \Config\Database::connect();
+        $this->gateway = new CloudChatService();
+    }
+
+    /**
+     * Enqueue a notification message and trigger sending job
+     */
+    public function enqueueMessage(?int $complaintId, string $phone, string $message): int
+    {
+        $now = date('Y-m-d H:i:s');
+        $normalizedPhone = $this->gateway->normalizePhone($phone);
+
+        $this->db->table('whatsapp_messages')->insert([
+            'complaint_id'   => $complaintId,
+            'phone_number'   => $normalizedPhone,
+            'direction'      => 'OUTBOUND',
+            'message'        => $message,
+            'provider'       => 'cloudchat',
+            'status'         => 'PENDING',
+            'retry_count'    => 0,
+            'next_retry_at'  => $now,
+            'created_at'     => $now,
+            'updated_at'     => $now,
+        ]);
+
+        $messageId = (int) $this->db->insertID();
+
+        // Attempt immediate dispatch via Job
+        try {
+            SendWhatsAppNotificationJob::processSingle($messageId);
+        } catch (\Throwable $e) {
+            log_message('error', "WhatsApp queue immediate processing error (Message #{$messageId}): " . $e->getMessage());
+        }
+
+        return $messageId;
+    }
+
+    /**
+     * Get template content and replace placeholders
+     */
+    protected function renderTemplate(string $templateCode, array $variables): ?string
+    {
+        $templateRow = $this->db->table('notification_templates')
+            ->where('code', $templateCode)
+            ->where('is_active', 1)
+            ->get()
+            ->getRowArray();
+
+        if (!$templateRow) {
+            return null;
+        }
+
+        $content = $templateRow['template'];
+        foreach ($variables as $key => $val) {
+            $content = str_replace('{{' . $key . '}}', (string) $val, $content);
+        }
+
+        return $content;
+    }
+
+    /**
+     * Fetch complete complaint dataset
+     */
+    public function getComplaintData(int $complaintId): ?array
+    {
+        return $this->db->table('complaints')
+            ->select('complaints.*, opds.name as opd_name, problem_categories.name as category_name, technicians.name as technician_name, technicians.phone as technician_phone')
+            ->join('opds', 'opds.id = complaints.opd_id', 'left')
+            ->join('problem_categories', 'problem_categories.id = complaints.problem_category_id', 'left')
+            ->join('technicians', 'technicians.id = complaints.technician_id', 'left')
+            ->where('complaints.id', $complaintId)
+            ->get()
+            ->getRowArray();
+    }
+
+    /**
+     * 1. Send notification for New Complaint
+     */
+    public function sendNewComplaintNotification(int $complaintId): ?int
+    {
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return null;
+
+        $trackingUrl = site_url('tracking/' . $c['tracking_token']);
+
+        $message = $this->renderTemplate('new_complaint', [
+            'nama_pelapor'   => $c['reporter_name'],
+            'ticket_number'  => $c['ticket_number'],
+            'opd'            => $c['opd_name'] ?? 'OPD Pemkab Polman',
+            'problem'        => $c['category_name'] ?? 'Gangguan Jaringan',
+            'status'         => 'ADUAN BARU',
+            'tracking_url'   => $trackingUrl,
+        ]);
+
+        if (!$message) {
+            $message = "Halo *{$c['reporter_name']}*\n\nAduan internet Anda telah kami terima.\n\n🎫 Tiket: *{$c['ticket_number']}*\n🏢 OPD: {$c['opd_name']}\n🛠️ Kendala: {$c['category_name']}\n📌 Status: *ADUAN BARU*\n\nPantau laporan:\n{$trackingUrl}\n\nUntuk cek melalui WhatsApp ketik:\n*STATUS {$c['ticket_number']}*\n\n_SILANI POLMAN_\nKabupaten Polewali Mandar";
+        }
+
+        return $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+    }
+
+    /**
+     * 2. Send notification for Verified Complaint
+     */
+    public function sendVerifiedNotification(int $complaintId): ?int
+    {
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return null;
+
+        $trackingUrl = site_url('tracking/' . $c['tracking_token']);
+
+        $message = $this->renderTemplate('verified', [
+            'nama_pelapor'   => $c['reporter_name'],
+            'ticket_number'  => $c['ticket_number'],
+            'opd'            => $c['opd_name'] ?? 'OPD',
+            'location'       => $c['location'],
+            'status'         => 'DIVERIFIKASI',
+            'tracking_url'   => $trackingUrl,
+        ]);
+
+        if (!$message) {
+            $message = "Halo *{$c['reporter_name']}*\n\nAduan tiket *{$c['ticket_number']}* telah *DIVERIFIKASI* oleh helpdesk Diskominfo SP Polman.\nPetugas sedang menyiapkan penugasan teknisi ke lokasi.\n\nPantau status:\n{$trackingUrl}\n\n_SILANI POLMAN_";
+        }
+
+        return $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+    }
+
+    /**
+     * 3. Send notification for Technician Assigned
+     * (Sends to Reporter AND sends to Technician)
+     */
+    public function sendAssignedNotification(int $complaintId): array
+    {
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return [];
+
+        $trackingUrl = site_url('tracking/' . $c['tracking_token']);
+        $technicianUrl = site_url('admin/complaints/detail/' . $c['id']);
+
+        $resultIds = [];
+
+        // Notification to Reporter
+        $msgReporter = $this->renderTemplate('assigned_reporter', [
+            'nama_pelapor'     => $c['reporter_name'],
+            'ticket_number'    => $c['ticket_number'],
+            'opd'              => $c['opd_name'] ?? 'OPD',
+            'technician_name'  => $c['technician_name'] ?? 'Teknisi Helpdesk',
+            'technician_phone' => $c['technician_phone'] ?? '-',
+            'status'           => 'DITUGASKAN',
+            'tracking_url'     => $trackingUrl,
+        ]);
+
+        if (!$msgReporter) {
+            $msgReporter = "Halo *{$c['reporter_name']}*\n\nTeknisi telah ditugaskan untuk menangani aduan Anda.\n\n🎫 Tiket: *{$c['ticket_number']}*\n🏢 OPD: {$c['opd_name']}\n👨‍🔧 Teknisi: *{$c['technician_name']}* ({$c['technician_phone']})\n📌 Status: *DITUGASKAN*\n\nPantau laporan:\n{$trackingUrl}\n\n_SILANI POLMAN_";
+        }
+
+        $resultIds['reporter'] = $this->enqueueMessage($c['id'], $c['reporter_phone'], $msgReporter);
+
+        // Notification to Technician (if phone available)
+        if (!empty($c['technician_phone'])) {
+            $msgTechnician = $this->renderTemplate('assigned_technician', [
+                'ticket_number'  => $c['ticket_number'],
+                'opd'            => $c['opd_name'] ?? 'OPD',
+                'location'       => $c['location'],
+                'reporter'       => $c['reporter_name'],
+                'phone'          => $c['reporter_phone'],
+                'problem'        => $c['category_name'] ?? 'Gangguan Internet',
+                'description'    => $c['description'],
+                'tracking_url'   => $trackingUrl,
+                'technician_url' => $trackingUrl,
+            ]);
+
+            if (!$msgTechnician) {
+                $msgTechnician = "🔧 *PENUGASAN ADUAN GANGGUAN INTERNET*\n"
+                    . "Diskominfo SP Kab. Polewali Mandar\n\n"
+                    . "🎫 No Tiket: *{$c['ticket_number']}*\n"
+                    . "🏢 OPD: *{$c['opd_name']}*\n"
+                    . "📍 Lokasi: {$c['location']}\n"
+                    . "👤 Pelapor: {$c['reporter_name']} ({$c['reporter_phone']})\n"
+                    . "🛠️ Kendala: " . ($c['category_name'] ?? 'Gangguan Jaringan') . "\n"
+                    . "📝 Keterangan: {$c['description']}\n\n"
+                    . "━━━━━━━━━━━━━━━━━━━━\n"
+                    . "📲 *PERINTAH RESPON CEPAT TEKNISI:*\n\n"
+                    . "1️⃣ *Mulai Kerjakan di Lokasi:*\n"
+                    . "Balas chat ini:\n"
+                    . "👉 *PROSES_{$c['ticket_number']}*\n"
+                    . "_(atau: PROSES {$c['ticket_number']})_\n\n"
+                    . "2️⃣ *Selesai Penanganan:*\n"
+                    . "Balas chat ini:\n"
+                    . "👉 *SELESAI_{$c['ticket_number']} <catatan/solusi>*\n\n"
+                    . "3️⃣ *Menunggu Alat / Pihak Ketiga:*\n"
+                    . "👉 *MENUNGGU_{$c['ticket_number']} <alasan>*\n\n"
+                    . "4️⃣ *Cek Semua Tugas Aktif:*\n"
+                    . "👉 Ketik: *TUGAS*\n\n"
+                    . "🔗 Foto Aduan & Tracking Publik:\n"
+                    . "{$trackingUrl}\n"
+                    . "━━━━━━━━━━━━━━━━━━━━\n"
+                    . "_SILANI POLMAN_";
+            }
+
+            $resultIds['technician'] = $this->enqueueMessage($c['id'], $c['technician_phone'], $msgTechnician);
+        }
+
+        return $resultIds;
+    }
+
+    /**
+     * 4. Send notification for Status Processing
+     */
+    public function sendProcessingNotification(int $complaintId): ?int
+    {
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return null;
+
+        $trackingUrl = site_url('tracking/' . $c['tracking_token']);
+
+        $message = $this->renderTemplate('processing', [
+            'nama_pelapor'    => $c['reporter_name'],
+            'ticket_number'   => $c['ticket_number'],
+            'opd'             => $c['opd_name'] ?? 'OPD',
+            'problem'         => $c['category_name'] ?? 'Kendala Internet',
+            'technician_name' => $c['technician_name'] ?? 'Tim Teknisi Diskominfo',
+            'tracking_url'    => $trackingUrl,
+        ]);
+
+        if (!$message) {
+            $message = "Halo *{$c['reporter_name']}*\n\nAduan *{$c['ticket_number']}* saat ini *SEDANG DIPROSES* oleh teknisi {$c['technician_name']}.\nTim sedang melakukan perbaikan di lokasi/jaringan.\n\nPantau laporan:\n{$trackingUrl}\n\n_SILANI POLMAN_";
+        }
+
+        return $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+    }
+
+    /**
+     * 5. Send notification for Status Waiting (Pending components/vendor)
+     */
+    public function sendWaitingNotification(int $complaintId, string $notes = ''): ?int
+    {
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return null;
+
+        $trackingUrl = site_url('tracking/' . $c['tracking_token']);
+
+        $message = $this->renderTemplate('waiting', [
+            'nama_pelapor'  => $c['reporter_name'],
+            'ticket_number' => $c['ticket_number'],
+            'opd'           => $c['opd_name'] ?? 'OPD',
+            'notes'         => $notes ?: ($c['admin_notes'] ?? 'Menunggu ketersediaan suku cadang/koordinasi vendor.'),
+            'tracking_url'  => $trackingUrl,
+        ]);
+
+        return $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+    }
+
+    /**
+     * 6. Send notification for Status Resolved
+     */
+    public function sendResolvedNotification(int $complaintId): ?int
+    {
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return null;
+
+        $trackingUrl = site_url('tracking/' . $c['tracking_token']);
+
+        $message = $this->renderTemplate('resolved', [
+            'nama_pelapor'    => $c['reporter_name'],
+            'ticket_number'   => $c['ticket_number'],
+            'opd'             => $c['opd_name'] ?? 'OPD',
+            'technician_name' => $c['technician_name'] ?? 'Tim Teknisi Diskominfo',
+            'action_taken'    => $c['action_taken'] ?? 'Pemeriksaan dan perbaikan koneksi',
+            'solution'        => $c['solution'] ?? 'Jaringan kembali normal',
+            'tracking_url'    => $trackingUrl,
+        ]);
+
+        if (!$message) {
+            $message = "Halo *{$c['reporter_name']}*\n\nAduan internet Anda *{$c['ticket_number']}* telah *SELESAI* ditangani! 🎉\n\n👨‍🔧 Teknisi: {$c['technician_name']}\n🛠️ Penanganan: {$c['action_taken']}\n💡 Solusi: {$c['solution']}\n\nMohon lakukan konfirmasi penyelesaian pada link tracking di bawah ini:\n{$trackingUrl}\n\nTerima kasih.\n_SILANI POLMAN_";
+        }
+
+        return $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+    }
+
+    /**
+     * 7. Send notification for Reopened Complaint
+     */
+    public function sendReopenedNotification(int $complaintId, string $reason = ''): ?int
+    {
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return null;
+
+        $trackingUrl = site_url('tracking/' . $c['tracking_token']);
+
+        $message = $this->renderTemplate('reopened', [
+            'nama_pelapor'   => $c['reporter_name'],
+            'ticket_number'  => $c['ticket_number'],
+            'opd'            => $c['opd_name'] ?? 'OPD',
+            'reopen_reason'  => $reason ?: ($c['reopen_reason'] ?? 'Pelapor melaporkan kendala masih terjadi.'),
+            'tracking_url'   => $trackingUrl,
+        ]);
+
+        // Send to reporter
+        $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+
+        // Also notify technician if assigned
+        if (!empty($c['technician_phone'])) {
+            $adminAlert = "⚠️ *ADUAN DIBUKA KEMBALI*\n\nTiket: *{$c['ticket_number']}*\nOPD: {$c['opd_name']}\nPelapor: {$c['reporter_name']} ({$c['reporter_phone']})\nAlasan: {$reason}\n\nDetail:\n" . site_url('admin/complaints/detail/' . $c['id']);
+            $this->enqueueMessage($c['id'], $c['technician_phone'], $adminAlert);
+        }
+
+        return $c['id'];
+    }
+
+    /**
+     * 8. Send notification for Rejected Complaint
+     */
+    public function sendRejectedNotification(int $complaintId, string $reason = ''): ?int
+    {
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return null;
+
+        $trackingUrl = site_url('tracking/' . $c['tracking_token']);
+
+        $message = $this->renderTemplate('rejected', [
+            'nama_pelapor'  => $c['reporter_name'],
+            'ticket_number' => $c['ticket_number'],
+            'opd'           => $c['opd_name'] ?? 'OPD',
+            'notes'         => $reason ?: ($c['admin_notes'] ?? 'Laporan tidak sesuai ketentuan atau di luar wewenang.'),
+            'tracking_url'  => $trackingUrl,
+        ]);
+
+        return $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+    }
+}
