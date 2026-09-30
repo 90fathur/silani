@@ -20,10 +20,11 @@ class Home extends BaseController
         $captcha = CaptchaHelper::generateQuestion();
 
         $data = [
-            'title'      => 'SILANI POLMAN - Sistem Layanan Aduan Internet OPD Kab. Polewali Mandar',
-            'opds'       => $opdModel->getActive(),
-            'categories' => $catModel->getActive(),
-            'captcha'    => $captcha['question'],
+            'title'         => 'SILANI POLMAN - Sistem Layanan Aduan Internet OPD Kab. Polewali Mandar',
+            'opds'          => $opdModel->getActive(),
+            'categories'    => $catModel->getActive(),
+            'captcha'       => $captcha['question'],
+            'captcha_token' => $captcha['token'],
         ];
 
         return view('public/home', $data);
@@ -41,11 +42,12 @@ class Home extends BaseController
         $captcha = CaptchaHelper::generateQuestion();
 
         $data = [
-            'title'       => 'Formulir Aduan Gangguan Internet OPD - SILANI POLMAN',
-            'opds'        => $opdModel->getActive(),
-            'categories'  => $catModel->getActive(),
-            'captcha'     => $captcha['question'],
-            'shareUrl'    => site_url('lapor'),
+            'title'         => 'Formulir Aduan Gangguan Internet OPD - SILANI POLMAN',
+            'opds'          => $opdModel->getActive(),
+            'categories'    => $catModel->getActive(),
+            'captcha'       => $captcha['question'],
+            'captcha_token' => $captcha['token'],
+            'shareUrl'      => site_url('lapor'),
         ];
 
         return view('public/lapor', $data);
@@ -64,20 +66,51 @@ class Home extends BaseController
             'problem_category_id' => 'required|is_natural_no_zero',
             'serial_number'       => 'permit_empty|max_length[100]',
             'location'            => 'required|min_length[3]|max_length[150]',
-            'description'         => 'required|min_length[10]',
-            'incident_date'       => 'required|valid_date[Y-m-d]',
-            'incident_time'       => 'required',
+            'description'         => 'required|min_length[3]',
+            'incident_date'       => 'permit_empty',
+            'incident_time'       => 'permit_empty',
             'captcha_answer'      => 'required',
         ];
 
-        if (!$this->validate($rules)) {
+        $messages = [
+            'opd_id' => [
+                'required'           => 'Silakan pilih Instansi / OPD Anda.',
+                'is_natural_no_zero' => 'Instansi / OPD yang dipilih tidak valid.',
+            ],
+            'reporter_name' => [
+                'required'   => 'Nama lengkap pelapor wajib diisi.',
+                'min_length' => 'Nama pelapor minimal 3 karakter.',
+            ],
+            'reporter_phone' => [
+                'required'   => 'Nomor HP / WhatsApp wajib diisi.',
+                'min_length' => 'Nomor HP minimal 8 digit.',
+            ],
+            'problem_category_id' => [
+                'required'           => 'Silakan pilih Jenis Gangguan.',
+                'is_natural_no_zero' => 'Jenis gangguan tidak valid.',
+            ],
+            'location' => [
+                'required'   => 'Lokasi / Ruangan wajib diisi.',
+                'min_length' => 'Lokasi minimal 3 karakter.',
+            ],
+            'description' => [
+                'required'   => 'Deskripsi kendala wajib diisi.',
+                'min_length' => 'Deskripsi kendala minimal 3 karakter.',
+            ],
+            'captcha_answer' => [
+                'required' => 'Jawaban verifikasi keamanan (captcha) wajib diisi.',
+            ],
+        ];
+
+        if (!$this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        // Verify dynamic math captcha
-        $userCaptcha = $this->request->getPost('captcha_answer');
-        if (!CaptchaHelper::verify($userCaptcha)) {
-            return redirect()->back()->withInput()->with('error', 'Jawaban perhitungan captcha tidak sesuai. Silakan hitung ulang.');
+        // Verify dynamic math captcha (supports session and stateless HMAC token)
+        $userCaptcha  = $this->request->getPost('captcha_answer');
+        $captchaToken = $this->request->getPost('captcha_token');
+        if (!CaptchaHelper::verify($userCaptcha, $captchaToken)) {
+            return redirect()->back()->withInput()->with('error', 'Jawaban verifikasi keamanan tidak sesuai. Silakan hitung ulang hasil penjumlahan.');
         }
 
         $complaintModel = new ComplaintModel();
@@ -87,7 +120,19 @@ class Home extends BaseController
         $ticketNumber = ComplaintModel::generateTicketNumber();
         $trackingToken = ComplaintModel::generateTrackingToken();
 
-        $incidentAt = $this->request->getPost('incident_date') . ' ' . $this->request->getPost('incident_time') . ':00';
+        $incDate = trim((string) $this->request->getPost('incident_date'));
+        if (empty($incDate) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $incDate)) {
+            $incDate = date('Y-m-d');
+        }
+
+        $incTime = trim((string) $this->request->getPost('incident_time'));
+        if (empty($incTime)) {
+            $incTime = date('H:i:s');
+        } elseif (strlen($incTime) === 5) {
+            $incTime .= ':00';
+        }
+
+        $incidentAt = $incDate . ' ' . $incTime;
 
         $complaintData = [
             'ticket_number'        => $ticketNumber,
@@ -121,37 +166,41 @@ class Home extends BaseController
             'Aduan berhasil dikirimkan melalui portal SILANI POLMAN.'
         );
 
-        // Handle up to 3 photo uploads
-        $photos = $this->request->getFiles();
-        if (isset($photos['photos'])) {
-            $photoCount = 0;
-            $uploadDir = ROOTPATH . 'public/uploads/complaints';
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0755, true);
-            }
+        // Handle up to 3 photo uploads safely
+        try {
+            $photos = $this->request->getFiles();
+            if (isset($photos['photos'])) {
+                $photoCount = 0;
+                $uploadDir = ROOTPATH . 'public/uploads/complaints';
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0755, true);
+                }
 
-            foreach ($photos['photos'] as $file) {
-                if ($file->isValid() && !$file->hasMoved()) {
-                    if ($photoCount >= 3) break; // Maximum 3 photos allowed
+                foreach ($photos['photos'] as $file) {
+                    if ($file->isValid() && !$file->hasMoved()) {
+                        if ($photoCount >= 3) break; // Maximum 3 photos allowed
 
-                    $validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-                    if (in_array($file->getMimeType(), $validTypes)) {
-                        $newName = 'REP_' . $ticketNumber . '_' . uniqid() . '.' . $file->getExtension();
-                        $file->move($uploadDir, $newName);
+                        $validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+                        if (in_array($file->getMimeType(), $validTypes)) {
+                            $newName = 'REP_' . $ticketNumber . '_' . uniqid() . '.' . $file->getExtension();
+                            $file->move($uploadDir, $newName);
 
-                        $photoModel->insert([
-                            'complaint_id' => $complaintId,
-                            'type'         => 'reporter',
-                            'file_path'    => 'uploads/complaints/' . $newName,
-                            'file_name'    => $file->getClientName(),
-                            'file_size'    => $file->getSize(),
-                            'caption'      => 'Foto kendala dilaporkan oleh ' . $complaintData['reporter_name'],
-                            'created_at'   => date('Y-m-d H:i:s'),
-                        ]);
-                        $photoCount++;
+                            $photoModel->insert([
+                                'complaint_id' => $complaintId,
+                                'type'         => 'reporter',
+                                'file_path'    => 'uploads/complaints/' . $newName,
+                                'file_name'    => $file->getClientName(),
+                                'file_size'    => $file->getSize(),
+                                'caption'      => 'Foto kendala dilaporkan oleh ' . $complaintData['reporter_name'],
+                                'created_at'   => date('Y-m-d H:i:s'),
+                            ]);
+                            $photoCount++;
+                        }
                     }
                 }
             }
+        } catch (\Throwable $e) {
+            log_message('error', "Photo upload error for complaint #{$complaintId}: " . $e->getMessage());
         }
 
         // Send WhatsApp Notification to Reporter via Queue

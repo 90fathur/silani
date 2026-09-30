@@ -125,4 +125,17 @@ class Session extends BaseConfig
      * seconds.
      */
     public int $lockMaxRetries = 300;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        if (empty($this->savePath) || $this->savePath === 'null' || !is_dir($this->savePath)) {
+            $defaultPath = rtrim(WRITEPATH, '\\/') . DIRECTORY_SEPARATOR . 'session';
+            if (!is_dir($defaultPath)) {
+                @mkdir($defaultPath, 0700, true);
+            }
+            $this->savePath = $defaultPath;
+        }
+    }
 }

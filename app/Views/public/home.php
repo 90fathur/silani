@@ -59,6 +59,7 @@
       <div class="silani-card-body">
         <form action="<?= site_url('submit-complaint') ?>" method="post" enctype="multipart/form-data" id="complaint_form">
           <?= csrf_field() ?>
+          <input type="hidden" name="captcha_token" value="<?= esc($captcha_token ?? '') ?>">
 
           <!-- 1. Identitas Pelapor -->
           <div class="form-section-title">
@@ -127,12 +128,12 @@
 
             <div class="form-group">
               <label class="form-label" for="incident_date">Tanggal Terjadinya Gangguan <span class="req">*</span></label>
-              <input type="date" name="incident_date" id="incident_date" class="form-control" value="<?= old('incident_date') ?>" required>
+              <input type="date" name="incident_date" id="incident_date" class="form-control" value="<?= old('incident_date') ?: date('Y-m-d') ?>" required>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="incident_time">Jam Terjadinya Gangguan <span class="req">*</span></label>
-              <input type="time" name="incident_time" id="incident_time" class="form-control" value="<?= old('incident_time') ?>" required>
+              <input type="time" name="incident_time" id="incident_time" class="form-control" value="<?= old('incident_time') ?: date('H:i') ?>" required>
             </div>
 
             <div class="form-group full-width">

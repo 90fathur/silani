@@ -63,6 +63,7 @@
       
       <form action="<?= site_url('lapor') ?>" method="post" enctype="multipart/form-data" id="complaint_form">
         <?= csrf_field() ?>
+        <input type="hidden" name="captcha_token" value="<?= esc($captcha_token ?? '') ?>">
 
         <!-- 1. Identitas Pelapor & OPD -->
         <div class="form-section-title">

@@ -176,9 +176,10 @@ class CloudChatService implements WhatsAppGatewayInterface
         }
 
         $client = Services::curlrequest([
-            'timeout'     => 15,
-            'http_errors' => false,
-            'verify'      => false,
+            'timeout'         => 6,
+            'connect_timeout' => 4,
+            'http_errors'     => false,
+            'verify'          => false,
         ]);
 
         $payload = [
