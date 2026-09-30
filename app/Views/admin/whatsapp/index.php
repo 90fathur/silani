@@ -126,8 +126,13 @@
 
         <div>
           <label style="display:block; font-weight:600; font-size:11.5px; margin-bottom:4px;">API Token CloudChat:</label>
-          <input type="password" name="api_token" class="filter-input" style="width: 100%;" placeholder="<?= $maskedToken ?: 'Masukkan token API baru' ?>">
-          <span style="font-size: 10px; color: var(--admin-text-muted);">Biarkan kosong jika tidak ingin mengubah token yang tersimpan.</span>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input type="password" id="input_api_token" name="api_token" value="<?= esc($decryptedToken ?? '') ?>" class="filter-input" style="width: 100%; padding-right: 32px;" placeholder="Masukkan API Token CloudChat">
+            <button type="button" onclick="toggleTokenView()" style="position: absolute; right: 6px; background: none; border: none; cursor: pointer; padding: 4px 6px; font-size: 13px; color: var(--admin-text-muted);" title="Lihat / Sembunyikan Token">
+              👁️
+            </button>
+          </div>
+          <span style="font-size: 10px; color: var(--admin-text-muted);">Token tersimpan dan terenkripsi. Klik ikon mata untuk melihat/mengedit.</span>
         </div>
 
         <div>
@@ -387,5 +392,16 @@
     </form>
   </div>
 </div>
+
+<script>
+function toggleTokenView() {
+  const el = document.getElementById('input_api_token');
+  if (el.type === 'password') {
+    el.type = 'text';
+  } else {
+    el.type = 'password';
+  }
+}
+</script>
 
 <?= $this->endSection() ?>

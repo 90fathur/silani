@@ -51,15 +51,18 @@ class WhatsAppGateway extends BaseController
         $logs = $this->messageModel->getLogs($filters, 50, 0);
         $settings = $this->settingModel->getSettings();
 
-        // Mask token for display
-        $maskedToken = !empty($settings['api_token']) ? '••••••••••••••••••••' : '';
+        // Decrypt token for display and editing
+        $decryptedToken = '';
+        if (!empty($settings['api_token'])) {
+            $decryptedToken = $this->gateway->decryptToken($settings['api_token']);
+        }
 
         $data = [
-            'title'         => 'WhatsApp Gateway - SILANI POLMAN',
-            'activeMenu'    => 'whatsapp_gateway',
-            'settings'      => $settings,
-            'maskedToken'   => $maskedToken,
-            'stats'         => [
+            'title'          => 'WhatsApp Gateway - SILANI POLMAN',
+            'activeMenu'     => 'whatsapp_gateway',
+            'settings'       => $settings,
+            'decryptedToken' => $decryptedToken,
+            'stats'          => [
                 'total_today' => $totalToday,
                 'success'     => $successCount,
                 'failed'      => $failedCount,
@@ -81,16 +84,24 @@ class WhatsAppGateway extends BaseController
      */
     public function updateSettings()
     {
-        $settings = $this->settingModel->getSettings();
+        $this->settingModel->ensureSchema();
+        $settings  = $this->settingModel->getSettings();
+        $settingId = (int) ($settings['id'] ?? 1);
 
-        $apiUrl        = trim($this->request->getPost('api_url') ?? '');
-        $apiToken      = trim($this->request->getPost('api_token') ?? '');
-        $instanceId    = trim($this->request->getPost('instance_id') ?? '');
-        $webhookSecret = trim($this->request->getPost('webhook_secret') ?? '');
-        $gatewayNumber = trim($this->request->getPost('gateway_number') ?? '');
-        $teamGroupId   = trim($this->request->getPost('team_group_id') ?? '');
+        $apiUrl        = trim((string) $this->request->getPost('api_url'));
+        $apiToken      = trim((string) $this->request->getPost('api_token'));
+        $instanceId    = trim((string) $this->request->getPost('instance_id'));
+        $webhookSecret = trim((string) $this->request->getPost('webhook_secret'));
+        $gatewayNumber = trim((string) $this->request->getPost('gateway_number'));
+        $teamGroupId   = trim((string) $this->request->getPost('team_group_id'));
         $notifyGroup   = $this->request->getPost('notify_group_new_complaint') ? 1 : 0;
         $isEnabled     = $this->request->getPost('is_enabled') ? 1 : 0;
+
+        // Auto-correct api.cloudchat.id to official app.cloudchat.id/api/public/v1
+        if (str_contains($apiUrl, 'api.cloudchat.id')) {
+            $apiUrl = str_replace('api.cloudchat.id/v1', 'app.cloudchat.id/api/public/v1', $apiUrl);
+            $apiUrl = str_replace('api.cloudchat.id', 'app.cloudchat.id/api/public/v1', $apiUrl);
+        }
 
         $updateData = [
             'is_enabled'                 => $isEnabled,
@@ -101,6 +112,7 @@ class WhatsAppGateway extends BaseController
             'team_group_id'              => $teamGroupId,
             'notify_group_new_complaint' => $notifyGroup,
             'webhook_url'                => site_url('api/webhooks/cloudchat'),
+            'updated_at'                 => date('Y-m-d H:i:s'),
         ];
 
         // Encrypt new token if provided
@@ -108,7 +120,9 @@ class WhatsAppGateway extends BaseController
             $updateData['api_token'] = CloudChatService::encryptToken($apiToken);
         }
 
-        $this->settingModel->update($settings['id'], $updateData);
+        // Direct DB update to guarantee 100% success without model interceptors
+        $db = \Config\Database::connect();
+        $db->table('whatsapp_settings')->where('id', $settingId)->update($updateData);
 
         return redirect()->to(site_url('admin/whatsapp'))->with('success', 'Konfigurasi WhatsApp Gateway & Grup Tim Teknis berhasil disimpan.');
     }

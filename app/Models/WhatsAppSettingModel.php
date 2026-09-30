@@ -27,8 +27,45 @@ class WhatsAppSettingModel extends Model
     protected $createdField  = 'created_at';
     protected $updatedField  = 'updated_at';
 
+    /**
+     * Ensure all required columns exist in whatsapp_settings (Self-healing schema guard)
+     */
+    public function ensureSchema(): void
+    {
+        try {
+            $db = \Config\Database::connect();
+            if ($db->tableExists('whatsapp_settings')) {
+                $forge = \Config\Database::forge();
+                if (!$db->fieldExists('team_group_id', 'whatsapp_settings')) {
+                    $forge->addColumn('whatsapp_settings', [
+                        'team_group_id' => [
+                            'type'       => 'VARCHAR',
+                            'constraint' => 100,
+                            'null'       => true,
+                            'after'      => 'gateway_number',
+                        ],
+                    ]);
+                }
+                if (!$db->fieldExists('notify_group_new_complaint', 'whatsapp_settings')) {
+                    $forge->addColumn('whatsapp_settings', [
+                        'notify_group_new_complaint' => [
+                            'type'       => 'TINYINT',
+                            'constraint' => 1,
+                            'default'    => 1,
+                            'after'      => 'team_group_id',
+                        ],
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'WhatsAppSettingModel ensureSchema error: ' . $e->getMessage());
+        }
+    }
+
     public function getSettings(): array
     {
+        $this->ensureSchema();
+
         $setting = $this->first();
         if (!$setting) {
             $default = [
