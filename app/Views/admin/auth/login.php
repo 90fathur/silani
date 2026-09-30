@@ -56,12 +56,12 @@
 
       <div style="margin-bottom: 14px;">
         <label style="display:block; font-size: 11.5px; font-weight: 600; color: #334155; margin-bottom: 5px;">Username atau Email</label>
-        <input type="text" name="login" value="<?= old('login') ?>" class="filter-input" style="width: 100%; padding: 9px 12px; font-size: 12.5px; border-radius: 6px;" placeholder="admin / petugas / ahmad" required autofocus>
+        <input type="text" name="login" value="<?= old('login') ?>" class="filter-input" style="width: 100%; padding: 9px 12px; font-size: 12.5px; border-radius: 6px;" placeholder="Masukkan username atau email" required autofocus>
       </div>
 
       <div style="margin-bottom: 20px;">
         <label style="display:block; font-size: 11.5px; font-weight: 600; color: #334155; margin-bottom: 5px;">Kata Sandi</label>
-        <input type="password" name="password" class="filter-input" style="width: 100%; padding: 9px 12px; font-size: 12.5px; border-radius: 6px;" placeholder="••••••••" required>
+        <input type="password" name="password" class="filter-input" style="width: 100%; padding: 9px 12px; font-size: 12.5px; border-radius: 6px;" placeholder="Masukkan kata sandi" required>
       </div>
 
       <button type="submit" class="btn-admin btn-admin-primary" style="width: 100%; justify-content: center; padding: 10px; font-size: 12.5px; border-radius: 6px;">
@@ -69,13 +69,8 @@
       </button>
     </form>
 
-    <div style="margin-top: 20px; padding-top: 14px; border-top: 1px dashed #e2e8f0; font-size: 11px; color: #64748b; background: #f8fafc; padding: 10px; border-radius: 6px;">
-      <strong style="color: #334155; display:block; margin-bottom: 2px;">Akun Bawaan (Default):</strong>
-      Username: <code style="color: #2563eb; font-weight: 700;">admin</code> | Password: <code style="color: #2563eb; font-weight: 700;">password123</code>
-    </div>
-
-    <div style="text-align: center; margin-top: 18px;">
-      <a href="<?= site_url() ?>" style="font-size: 11px; color: #64748b;">← Kembali ke Portal Pengaduan Publik</a>
+    <div style="text-align: center; margin-top: 20px; padding-top: 14px; border-top: 1px solid #f1f5f9;">
+      <a href="<?= site_url() ?>" style="font-size: 11px; color: #64748b; text-decoration: none;">← Kembali ke Portal Pengaduan Publik</a>
     </div>
   </div>
 
