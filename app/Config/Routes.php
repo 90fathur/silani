@@ -38,6 +38,7 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
     $routes->get('complaints/status/(:segment)', '\App\Controllers\Admin\Complaints::byStatus/$1');
     $routes->get('complaints/detail/(:num)', '\App\Controllers\Admin\Complaints::detail/$1');
     $routes->post('complaints/update-status/(:num)', '\App\Controllers\Admin\Complaints::updateStatus/$1');
+    $routes->post('complaints/broadcast-group/(:num)', '\App\Controllers\Admin\Complaints::broadcastGroup/$1');
     $routes->post('complaints/assign-technician/(:num)', '\App\Controllers\Admin\Complaints::assignTechnician/$1');
     $routes->post('complaints/add-note/(:num)', '\App\Controllers\Admin\Complaints::addNote/$1');
     $routes->post('complaints/resolve/(:num)', '\App\Controllers\Admin\Complaints::resolve/$1');

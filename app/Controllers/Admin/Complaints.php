@@ -181,6 +181,36 @@ class Complaints extends BaseController
     }
 
     /**
+     * Action: Broadcast complaint ticket directly to WhatsApp Group
+     */
+    public function broadcastGroup(int $id)
+    {
+        $complaint = $this->complaintModel->find($id);
+        if (!$complaint) {
+            return redirect()->back()->with('error', 'Aduan tidak ditemukan.');
+        }
+
+        try {
+            $msgId = $this->notifier->sendNewComplaintToGroupNotification($id);
+            if ($msgId) {
+                $this->historyModel->log(
+                    $id,
+                    $complaint['status'],
+                    $complaint['status'],
+                    session()->get('user_name') ?? 'Admin',
+                    'Helpdesk Kominfo',
+                    'Tiket aduan dibroadcast ulang ke Grup WhatsApp Tim Teknis.'
+                );
+                return redirect()->back()->with('success', "Tiket {$complaint['ticket_number']} berhasil dikirim ke Grup WhatsApp Tim Teknis!");
+            } else {
+                return redirect()->back()->with('error', 'Gagal mengirim ke grup. Pastikan ID Grup WhatsApp telah diatur dan aktif di menu Pengaturan WhatsApp Gateway.');
+            }
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Terjadi kesalahan saat broadcast ke grup: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * Action: Assign Technician
      */
     public function assignTechnician(int $id)

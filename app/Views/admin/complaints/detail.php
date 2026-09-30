@@ -17,9 +17,16 @@
   </div>
 
   <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-    <!-- Modal Triggers -->
-    <button type="button" onclick="openModal('modal_assign_tech')" class="btn-admin btn-admin-primary" title="Teruskan laporan ke WhatsApp teknisi">
-      📲 Teruskan ke Tim Teknis (WA)
+    <!-- Broadcast ke Grup WhatsApp Langsung -->
+    <form action="<?= site_url('admin/complaints/broadcast-group/' . $complaint['id']) ?>" method="post" style="display:inline;">
+      <?= csrf_field() ?>
+      <button type="submit" class="btn-admin btn-admin-primary" style="background:#15803d; border-color:#166534;" title="Kirim / Broadcast tiket ini ke Grup WhatsApp">
+        📢 Kirim ke Grup WA
+      </button>
+    </form>
+
+    <button type="button" onclick="openModal('modal_assign_tech')" class="btn-admin btn-admin-outline" title="Tugaskan manual ke teknisi tertentu (Opsional)">
+      👤 Tugaskan Manual
     </button>
 
     <button type="button" onclick="openModal('modal_update_status')" class="btn-admin btn-admin-warning">
