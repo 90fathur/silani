@@ -255,9 +255,7 @@ class CloudChatService implements WhatsAppGatewayInterface
             'receiver'    => $normalizedPhone,
             'phone'       => $normalizedPhone,
             'message'     => $message,
-            'content'     => [
-                'text' => $message,
-            ],
+            'content'     => $message,
             'instance_id' => $this->instanceId,
         ];
 
@@ -361,13 +359,15 @@ class CloudChatService implements WhatsAppGatewayInterface
         $headers = [
             'Authorization' => 'Bearer ' . $this->apiToken,
             'token'         => $this->apiToken,
+            'Content-Type'  => 'application/json',
             'Accept'        => 'application/json',
         ];
 
         $pingUrl = $rawUrl . '/messages';
 
         try {
-            $res = $this->executeHttp($pingUrl, 'GET', $headers, null, 10);
+            // Test connection using POST with empty payload to test API Key validation
+            $res = $this->executeHttp($pingUrl, 'POST', $headers, '{}', 10);
 
             if ($res['error'] !== null && $res['statusCode'] === 0) {
                 return [
@@ -389,26 +389,27 @@ class CloudChatService implements WhatsAppGatewayInterface
                 ];
             }
 
-            // 405 Method Not Allowed or 400 on GET /messages means the API endpoint is active and listening!
-            if ($statusCode === 405 || $statusCode === 400) {
+            // HTTP 400 with "Missing required fields" means Token API is authorized & validated by CloudChat!
+            if ($statusCode === 400 && (isset($data['error']) && str_contains((string) $data['error'], 'Missing required fields'))) {
                 return [
                     'success' => true,
-                    'message' => 'Koneksi ke CloudChat API Berhasil dan Siap Digunakan (Endpoint Active)!',
+                    'message' => 'Koneksi ke CloudChat API Berhasil & Token API Valid (Endpoint Aktif)!',
                     'details' => $data ?? $body,
                 ];
             }
 
-            if ($statusCode === 401) {
+            if ($statusCode === 401 || $statusCode === 403) {
+                $errDetail = $data['error'] ?? $data['message'] ?? 'Token API tidak valid atau belum diaktifkan di dashboard CloudChat.';
                 return [
                     'success' => false,
-                    'message' => 'Koneksi terhubung ke CloudChat, tetapi Token API ditolak (401 Unauthorized). Silakan periksa kembali Token API Anda di dashboard CloudChat.',
+                    'message' => 'Koneksi terhubung ke CloudChat, tetapi Token ditolak (HTTP ' . $statusCode . '): ' . $errDetail,
                     'details' => $data ?? $body,
                 ];
             }
 
             return [
                 'success' => false,
-                'message' => "CloudChat merespons kode HTTP {$statusCode}: " . ($data['message'] ?? substr($body, 0, 150)),
+                'message' => "CloudChat merespons kode HTTP {$statusCode}: " . ($data['message'] ?? $data['error'] ?? substr($body, 0, 150)),
                 'details' => $data ?? $body,
             ];
         } catch (\Throwable $e) {
