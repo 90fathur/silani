@@ -137,6 +137,22 @@ class WhatsAppNotificationService
         $trackingUrl = site_url('tracking/' . $c['tracking_token']);
         $createdAtFormatted = date('d/m/Y H:i', strtotime($c['created_at'])) . ' WITA';
 
+        $photos = $this->db->table('complaint_photos')
+            ->where('complaint_id', $complaintId)
+            ->where('type', 'reporter')
+            ->get()
+            ->getResultArray();
+
+        $photoLines = [];
+        if (!empty($photos)) {
+            foreach ($photos as $idx => $p) {
+                $photoLines[] = '📷 Foto ' . ($idx + 1) . ': ' . base_url($p['file_path']);
+            }
+            $photosText = implode("\n", $photoLines);
+        } else {
+            $photosText = '_(Tidak ada foto kendala yang dilampirkan)_';
+        }
+
         $message = $this->renderTemplate('new_complaint_group', [
             'ticket_number' => $c['ticket_number'],
             'opd'           => $c['opd_name'] ?? 'OPD Pemkab Polman',
@@ -146,21 +162,25 @@ class WhatsAppNotificationService
             'problem'       => $c['category_name'] ?? 'Gangguan Jaringan',
             'description'   => $c['description'] ?: '-',
             'created_at'    => $createdAtFormatted,
+            'photos'        => $photosText,
             'tracking_url'  => $trackingUrl,
         ]);
 
-        if (!$message) {
+        if (!$message || !str_contains($message, 'Foto Kendala')) {
             $message = "🚨 *NOTIFIKASI ADUAN MASUK - SILANI POLMAN*\n"
                 . "Diskominfo SP Kab. Polewali Mandar\n\n"
                 . "Telah masuk laporan gangguan internet baru dari OPD:\n\n"
                 . "🎫 No Tiket: *{$c['ticket_number']}*\n"
                 . "🏢 OPD: *{$c['opd_name']}*\n"
                 . "📍 Lokasi/Ruang: {$c['location']}\n"
-                . "👤 Pelapor: {$c['reporter_name']} ({$c['reporter_phone']})\n"
+                . "👤 Pelapor: *{$c['reporter_name']}*\n"
+                . "📱 No HP/WA: *{$c['reporter_phone']}*\n"
                 . "🛠️ Kategori: {$c['category_name']}\n"
-                . "📝 Kendala: {$c['description']}\n"
-                . "⏰ Waktu: {$createdAtFormatted}\n\n"
-                . "🔗 *Lihat Foto & Detail Aduan:*\n"
+                . "📝 Kendala:\n_{$c['description']}_\n\n"
+                . "📸 *Foto Kendala dari Pelapor:*\n"
+                . "{$photosText}\n\n"
+                . "⏰ Waktu: {$createdAtFormatted}\n"
+                . "🔗 *Lihat Detail Lengkap & Status:*\n"
                 . "{$trackingUrl}\n\n"
                 . "━━━━━━━━━━━━━━━━━━━━\n"
                 . "📲 *PERINTAH CEPAT TEKNISI (Reply WA):*\n"
