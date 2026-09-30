@@ -24,6 +24,23 @@
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
+    @media (max-width: 600px) {
+      body {
+        padding: 16px 12px;
+      }
+      .login-card {
+        padding: 24px 18px;
+        border-radius: 10px;
+      }
+      .filter-input {
+        font-size: 16px !important;
+        min-height: 44px;
+      }
+      .btn-admin {
+        min-height: 44px;
+        font-size: 14px !important;
+      }
+    }
   </style>
 </head>
 <body>

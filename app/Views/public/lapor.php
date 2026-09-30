@@ -22,26 +22,23 @@
   </div>
 
   <!-- Shareable Link Card (Kotak Khusus untuk Dibagikan ke OPD) -->
-  <div style="max-width: 840px; margin: 0 auto 30px; background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%); border: 1.5px dashed #3b82f6; border-radius: 12px; padding: 16px 20px; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);">
-    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <div style="background: #2563eb; color: #fff; width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
-          🔗
-        </div>
-        <div>
-          <strong style="font-size: 0.9rem; color: #1e3a8a; display: block;">Link Resmi Pembuatan Aduan (Siap Dibagikan):</strong>
-          <span style="font-size: 0.8rem; color: #64748b;">Gunakan tautan ini untuk disebarkan ke grup WhatsApp OPD atau ditempel di ruang kerja.</span>
-        </div>
+  <div class="shareable-card">
+    <div class="shareable-header">
+      <div class="shareable-icon">🔗</div>
+      <div>
+        <strong class="shareable-title">Link Resmi Pembuatan Aduan (Siap Dibagikan):</strong>
+        <span class="shareable-subtitle">Gunakan tautan ini untuk disebarkan ke grup WhatsApp OPD atau ditempel di ruang kerja.</span>
       </div>
+    </div>
 
-      <div style="display: flex; align-items: center; gap: 8px; width: 100%; max-width: 520px;">
-        <input type="text" id="shareable_link_input" value="<?= current_url() ?>" readonly style="flex: 1; padding: 8px 12px; font-size: 0.85rem; font-family: var(--font-mono, monospace); font-weight: 600; color: #1e293b; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; outline: none;">
-        
-        <button type="button" onclick="copyShareLink()" id="btn_copy_link" class="quick-track-btn" style="padding: 8px 14px; font-size: 0.85rem; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 700;">
+    <div class="shareable-actions">
+      <input type="text" id="shareable_link_input" value="<?= current_url() ?>" readonly class="shareable-input">
+      <div class="shareable-btn-group">
+        <button type="button" onclick="copyShareLink()" id="btn_copy_link" class="shareable-btn btn-copy">
           <span>📋</span> <span id="copy_btn_text">Salin Link</span>
         </button>
 
-        <a href="https://api.whatsapp.com/send?text=<?= urlencode("Formulir Layanan Pengaduan Gangguan Internet OPD Kab. Polewali Mandar (SILANI POLMAN):\n\nSilakan klik tautan resmi di bawah ini untuk melaporkan kendala internet di kantor Anda:\n" . current_url() . "\n\nDiskominfo SP Kab. Polewali Mandar") ?>" target="_blank" class="quick-track-btn" style="padding: 8px 14px; font-size: 0.85rem; background: #16a34a; color: #fff; text-decoration: none; border-radius: 6px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 700;">
+        <a href="https://api.whatsapp.com/send?text=<?= urlencode("Formulir Layanan Pengaduan Gangguan Internet OPD Kab. Polewali Mandar (SILANI POLMAN):\n\nSilakan klik tautan resmi di bawah ini untuk melaporkan kendala internet di kantor Anda:\n" . current_url() . "\n\nDiskominfo SP Kab. Polewali Mandar") ?>" target="_blank" class="shareable-btn btn-wa">
           <span>📲</span> Share WA
         </a>
       </div>
@@ -175,27 +172,27 @@
           4. Verifikasi Keamanan
         </div>
 
-        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
           <div>
-            <label class="form-label" style="margin-bottom: 2px;">Berapakah hasil dari:</label>
-            <span class="captcha-badge" style="font-size: 1.15rem; font-weight: 800; color: #2563eb; background: #dbeafe; padding: 4px 14px; border-radius: 6px; display: inline-block;">
+            <label class="form-label" style="margin-bottom: 4px;">Berapakah hasil dari:</label>
+            <span class="captcha-badge" style="font-size: 1.25rem; font-weight: 800; color: #1d4ed8; background: #dbeafe; padding: 6px 16px; border-radius: 8px; display: inline-block; letter-spacing: 1px;">
               <?= $captcha ?>
             </span>
           </div>
 
-          <div style="width: 140px;">
+          <div style="min-width: 140px; flex: 1; max-width: 220px;">
             <label class="form-label" for="captcha_answer">Jawaban Anda <span class="req">*</span></label>
-            <input type="number" name="captcha_answer" id="captcha_answer" class="form-control" placeholder="Angka" required style="font-weight: 700; text-align: center; font-size: 1.1rem;">
+            <input type="number" name="captcha_answer" id="captcha_answer" class="form-control" placeholder="Angka" required style="font-weight: 700; text-align: center; font-size: 1.15rem; min-height: 46px;">
           </div>
         </div>
 
         <!-- Tombol Submit -->
         <div style="text-align: center;">
-          <button type="submit" class="btn-submit" id="btn_submit_aduan" style="font-size: 1.05rem; padding: 14px 36px; border-radius: 8px; font-weight: 800; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);">
+          <button type="submit" class="btn-submit" id="btn_submit_aduan" style="font-size: 1.05rem; padding: 14px 36px; border-radius: 10px; font-weight: 800; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);">
             🚀 Kirim Laporan Gangguan Sekarang
           </button>
           
-          <div style="margin-top: 14px; font-size: 0.85rem; color: #64748b;">
+          <div style="margin-top: 14px; font-size: 0.85rem; color: #64748b; line-height: 1.5;">
             Setelah terkirim, Anda akan mendapatkan <strong>Nomor Tiket</strong> otomatis untuk memantau pengerjaan oleh Tim Teknis.
           </div>
         </div>

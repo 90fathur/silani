@@ -21,12 +21,19 @@
         </div>
       </a>
 
-      <nav>
+      <!-- Mobile Hamburger Button -->
+      <button type="button" class="nav-mobile-toggle" id="nav_mobile_toggle" aria-label="Buka Menu Navigasi">
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+
+      <nav class="nav-container" id="nav_container">
         <ul class="nav-menu">
-          <li><a href="<?= site_url() ?>" class="nav-link">Beranda</a></li>
-          <li><a href="<?= site_url('lapor') ?>" class="nav-link">Buat Aduan</a></li>
-          <li><a href="<?= site_url('tracking') ?>" class="nav-link">Lacak Tiket</a></li>
-          <li>
+          <li><a href="<?= site_url() ?>" class="nav-link <?= (current_url() == site_url() || current_url() == site_url('/') || current_url() == site_url('index.php')) ? 'active' : '' ?>">🏠 Beranda</a></li>
+          <li><a href="<?= site_url('lapor') ?>" class="nav-link <?= str_contains(current_url(), 'lapor') ? 'active' : '' ?>">📝 Buat Aduan</a></li>
+          <li><a href="<?= site_url('tracking') ?>" class="nav-link <?= str_contains(current_url(), 'tracking') ? 'active' : '' ?>">🔍 Lacak Tiket</a></li>
+          <li class="nav-item-admin">
             <a href="<?= site_url('admin/login') ?>" class="btn-nav-primary">
               <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
               Admin Panel

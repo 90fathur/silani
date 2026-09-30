@@ -44,7 +44,7 @@
 <!-- Main Container -->
 <main class="container" style="margin-top: -30px; position: relative; z-index: 20;">
   
-  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start;">
+  <div class="home-grid-layout">
     
     <!-- Left: Form Aduan Card -->
     <div class="silani-card" id="form-aduan">

@@ -44,12 +44,43 @@ document.addEventListener('DOMContentLoaded', function () {
     return confirm(message);
   };
 
-  // 4. Sidebar mobile toggle
+  // 4. Sidebar mobile toggle with backdrop
   const toggleBtn = document.getElementById('sidebar_toggle_btn');
   const sidebar = document.querySelector('.admin-sidebar');
+  const backdrop = document.getElementById('sidebar_backdrop');
+
+  function openSidebar() {
+    sidebar.classList.add('open');
+    if (backdrop) backdrop.classList.add('active');
+  }
+
+  function closeSidebar() {
+    sidebar.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('active');
+  }
+
   if (toggleBtn && sidebar) {
     toggleBtn.addEventListener('click', function () {
-      sidebar.classList.toggle('open');
+      if (sidebar.classList.contains('open')) {
+        closeSidebar();
+      } else {
+        openSidebar();
+      }
+    });
+  }
+
+  if (backdrop) {
+    backdrop.addEventListener('click', closeSidebar);
+  }
+
+  // Close sidebar on link click on small screens
+  if (sidebar) {
+    sidebar.querySelectorAll('.sidebar-link').forEach(link => {
+      link.addEventListener('click', () => {
+        if (window.innerWidth <= 900) {
+          closeSidebar();
+        }
+      });
     });
   }
 });

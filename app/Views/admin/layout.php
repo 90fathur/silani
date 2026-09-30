@@ -12,6 +12,8 @@
 <body>
 
   <div class="admin-wrapper">
+    <!-- Sidebar Backdrop Overlay for Mobile -->
+    <div class="sidebar-backdrop" id="sidebar_backdrop"></div>
     
     <!-- Sidebar -->
     <aside class="admin-sidebar">
@@ -145,7 +147,7 @@
       <!-- Topbar Header -->
       <header class="admin-header">
         <div class="header-left">
-          <button id="sidebar_toggle_btn" class="btn-header-action" style="display: none;">☰</button>
+          <button id="sidebar_toggle_btn" class="btn-sidebar-toggle" aria-label="Toggle Sidebar">☰</button>
           <h2 class="header-title"><?= esc($title ?? 'Dashboard') ?></h2>
         </div>
 
