@@ -133,6 +133,7 @@ class CloudChatService implements WhatsAppGatewayInterface
     public function sendMessage(string $phoneNumber, string $message, array $options = []): array
     {
         $normalizedPhone = $this->normalizePhone($phoneNumber);
+        $message         = self::cleanWhatsAppText($message);
 
         if (!$this->isEnabled) {
             return [
@@ -195,17 +196,19 @@ class CloudChatService implements WhatsAppGatewayInterface
             'instance_id' => $this->instanceId,
         ];
 
+        $jsonPayload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
         $headers = [
             'Authorization' => 'Bearer ' . $this->apiToken,
             'token'         => $this->apiToken,
-            'Content-Type'  => 'application/json',
+            'Content-Type'  => 'application/json; charset=utf-8',
             'Accept'        => 'application/json',
         ];
 
         try {
             $response = $client->post($targetUrl, [
                 'headers' => $headers,
-                'json'    => $payload,
+                'body'    => $jsonPayload,
             ]);
 
             $statusCode = $response->getStatusCode();
@@ -217,7 +220,7 @@ class CloudChatService implements WhatsAppGatewayInterface
                 $altUrl = substr($targetUrl, 0, -9) . '/send-message';
                 $altResponse = $client->post($altUrl, [
                     'headers' => $headers,
-                    'json'    => $payload,
+                    'body'    => $jsonPayload,
                 ]);
                 if ($altResponse->getStatusCode() < 400) {
                     $response = $altResponse;
@@ -385,4 +388,81 @@ class CloudChatService implements WhatsAppGatewayInterface
     public function getInstanceId(): string { return $this->instanceId; }
     public function isEnabled(): bool { return $this->isEnabled; }
     public function getGatewayNumber(): ?string { return $this->gatewayNumber; }
+
+    /**
+     * Clean WhatsApp text to remove fragile multibyte emojis, box drawings,
+     * and corrupted sequences that get broken into symbols by SMS/WA gateways.
+     */
+    public static function cleanWhatsAppText(string $text): string
+    {
+        // 1. Replacements for emojis and decorative box-drawings
+        $replacements = [
+            // Emojis -> Clean ASCII labels or bullets
+            '🚨' => '[NOTIFIKASI]',
+            '🎫' => '*',
+            '🏢' => '*',
+            '📍' => '*',
+            '👤' => '*',
+            '📱' => '*',
+            '🛠️' => '*',
+            '🛠' => '*',
+            '📝' => '*',
+            '📸' => '*',
+            '📷' => '*',
+            '⏰' => '*',
+            '🔗' => '*',
+            '📲' => '*',
+            '👉' => '>',
+            '💡' => '*',
+            '👨‍🔧' => '*',
+            '🎉' => '',
+            '⚠️' => '[PERHATIAN]',
+            '🤖' => '',
+            '📋' => '*',
+            '🕐' => '*',
+            '🔧' => '*',
+            '✅' => '[BERHASIL]',
+            '❌' => '[GAGAL]',
+            '1️⃣' => '1.',
+            '2️⃣' => '2.',
+            '3️⃣' => '3.',
+            '4️⃣' => '4.',
+            '•'  => '-',
+            // Common corrupted mojibake sequences
+            'ðŸš¨' => '[NOTIFIKASI]',
+            'ðŸŽ«' => '*',
+            'ðŸ¢' => '*',
+            'ðŸ“' => '*',
+            'ðŸ‘¤' => '*',
+            'ðŸ“±' => '*',
+            'ðŸ›ï¸' => '*',
+            'ðŸ›' => '*',
+            'ðŸ“' => '*',
+            'ðŸ“,' => '*',
+            'ðŸ”' => '*',
+            'ðŸ“²' => '*',
+            'ðŸ“' => '>',
+            'â°' => '*',
+            'â”' => '-',
+            // Box drawings and decorative lines -> standard hyphens
+            '━━━━━━━━━━━━━━━━━━━━' => '----------------------------------------',
+            '━━━━━━━━━━━━━━━━━━━' => '----------------------------------------',
+            '━━━━━━━━━━━━━━━━'    => '----------------------------------------',
+            '━━━━━━━━'            => '----------------------------------------',
+            '━━━━'                => '----------------',
+            '━━━'                 => '------------',
+            '━━'                  => '--------',
+            '━'                   => '-',
+            '─'                   => '-',
+            '—'                   => '-',
+            '–'                   => '-',
+        ];
+
+        $cleaned = str_replace(array_keys($replacements), array_values($replacements), $text);
+
+        // 2. Strip any remaining 4-byte UTF-8 characters (astral plane: emojis, rare symbols)
+        $cleaned = preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', $cleaned);
+
+        return trim($cleaned);
+    }
 }

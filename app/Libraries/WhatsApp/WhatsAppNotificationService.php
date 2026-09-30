@@ -20,6 +20,7 @@ class WhatsAppNotificationService
      */
     public function enqueueMessage(?int $complaintId, string $phone, string $message): int
     {
+        $message = CloudChatService::cleanWhatsAppText($message);
         $now = date('Y-m-d H:i:s');
         $normalizedPhone = $this->gateway->normalizePhone($phone);
 
@@ -106,7 +107,7 @@ class WhatsAppNotificationService
         ]);
 
         if (!$message) {
-            $message = "Halo *{$c['reporter_name']}*\n\nAduan internet Anda telah kami terima.\n\n🎫 Tiket: *{$c['ticket_number']}*\n🏢 OPD: {$c['opd_name']}\n🛠️ Kendala: {$c['category_name']}\n📌 Status: *ADUAN BARU*\n\nPantau laporan:\n{$trackingUrl}\n\nUntuk cek melalui WhatsApp ketik:\n*STATUS {$c['ticket_number']}*\n\n_SILANI POLMAN_\nKabupaten Polewali Mandar";
+            $message = "Halo *{$c['reporter_name']}*,\n\nLaporan aduan gangguan internet Anda telah kami terima.\n\n* No. Tiket: *{$c['ticket_number']}*\n* OPD: {$c['opd_name']}\n* Kendala: {$c['category_name']}\n* Status: *ADUAN BARU*\n\nPantau laporan:\n{$trackingUrl}\n\nUntuk cek melalui WhatsApp, ketik:\n*STATUS {$c['ticket_number']}*\n\n_SILANI POLMAN - Diskominfo SP Kab. Polewali Mandar_";
         }
 
         $res = $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
@@ -146,11 +147,11 @@ class WhatsAppNotificationService
         $photoLines = [];
         if (!empty($photos)) {
             foreach ($photos as $idx => $p) {
-                $photoLines[] = '📷 Foto ' . ($idx + 1) . ': ' . base_url($p['file_path']);
+                $photoLines[] = '* [Foto ' . ($idx + 1) . ']: ' . base_url($p['file_path']);
             }
             $photosText = implode("\n", $photoLines);
         } else {
-            $photosText = '_(Tidak ada foto kendala yang dilampirkan)_';
+            $photosText = '-(Tidak ada foto kendala yang dilampirkan)-';
         }
 
         $message = $this->renderTemplate('new_complaint_group', [
@@ -167,26 +168,26 @@ class WhatsAppNotificationService
         ]);
 
         if (!$message || !str_contains($message, 'Foto Kendala')) {
-            $message = "🚨 *NOTIFIKASI ADUAN MASUK - SILANI POLMAN*\n"
+            $message = "*[ NOTIFIKASI ADUAN MASUK - SILANI POLMAN ]*\n"
                 . "Diskominfo SP Kab. Polewali Mandar\n\n"
                 . "Telah masuk laporan gangguan internet baru dari OPD:\n\n"
-                . "🎫 No Tiket: *{$c['ticket_number']}*\n"
-                . "🏢 OPD: *{$c['opd_name']}*\n"
-                . "📍 Lokasi/Ruang: {$c['location']}\n"
-                . "👤 Pelapor: *{$c['reporter_name']}*\n"
-                . "📱 No HP/WA: *{$c['reporter_phone']}*\n"
-                . "🛠️ Kategori: {$c['category_name']}\n"
-                . "📝 Kendala:\n_{$c['description']}_\n\n"
-                . "📸 *Foto Kendala dari Pelapor:*\n"
+                . "* No. Tiket: *{$c['ticket_number']}*\n"
+                . "* OPD: *{$c['opd_name']}*\n"
+                . "* Lokasi/Ruang: {$c['location']}\n"
+                . "* Pelapor: *{$c['reporter_name']}*\n"
+                . "* Kontak WhatsApp: *{$c['reporter_phone']}*\n"
+                . "* Kategori Kendala: {$c['category_name']}\n"
+                . "* Waktu Laporan: {$createdAtFormatted}\n\n"
+                . "* Deskripsi Kendala:\n_{$c['description']}_\n\n"
+                . "* Foto Kendala dari Pelapor:\n"
                 . "{$photosText}\n\n"
-                . "⏰ Waktu: {$createdAtFormatted}\n"
-                . "🔗 *Lihat Detail Lengkap & Status:*\n"
+                . "* Pantau Detail Lengkap & Status:\n"
                 . "{$trackingUrl}\n\n"
-                . "━━━━━━━━━━━━━━━━━━━━\n"
-                . "📲 *PERINTAH CEPAT TEKNISI (Reply WA):*\n"
-                . "👉 Ketik: *PROSES_{$c['ticket_number']}*\n"
+                . "----------------------------------------\n"
+                . "* PERINTAH CEPAT TEKNISI (Reply WA):\n"
+                . "Ketik: *PROSES_{$c['ticket_number']}*\n"
                 . "_(Untuk langsung klaim & mengerjakan aduan ini)_\n"
-                . "━━━━━━━━━━━━━━━━━━━━\n"
+                . "----------------------------------------\n"
                 . "_SILANI POLMAN - Layanan Cepat Tanggap Gangguan Jaringan_";
         }
 
@@ -245,7 +246,7 @@ class WhatsAppNotificationService
         ]);
 
         if (!$msgReporter) {
-            $msgReporter = "Halo *{$c['reporter_name']}*\n\nTeknisi telah ditugaskan untuk menangani aduan Anda.\n\n🎫 Tiket: *{$c['ticket_number']}*\n🏢 OPD: {$c['opd_name']}\n👨‍🔧 Teknisi: *{$c['technician_name']}* ({$c['technician_phone']})\n📌 Status: *DITUGASKAN*\n\nPantau laporan:\n{$trackingUrl}\n\n_SILANI POLMAN_";
+            $msgReporter = "Halo *{$c['reporter_name']}*,\n\nTeknisi telah ditugaskan untuk menangani aduan Anda.\n\n* No. Tiket: *{$c['ticket_number']}*\n* OPD: {$c['opd_name']}\n* Nama Teknisi: *{$c['technician_name']}* ({$c['technician_phone']})\n* Status: *DITUGASKAN*\n\nPantau laporan:\n{$trackingUrl}\n\n_SILANI POLMAN - Diskominfo SP Kab. Polewali Mandar_";
         }
 
         $resultIds['reporter'] = $this->enqueueMessage($c['id'], $c['reporter_phone'], $msgReporter);
@@ -265,30 +266,30 @@ class WhatsAppNotificationService
             ]);
 
             if (!$msgTechnician) {
-                $msgTechnician = "🔧 *PENUGASAN ADUAN GANGGUAN INTERNET*\n"
+                $msgTechnician = "*[ PENUGASAN PENANGANAN GANGGUAN INTERNET ]*\n"
                     . "Diskominfo SP Kab. Polewali Mandar\n\n"
-                    . "🎫 No Tiket: *{$c['ticket_number']}*\n"
-                    . "🏢 OPD: *{$c['opd_name']}*\n"
-                    . "📍 Lokasi: {$c['location']}\n"
-                    . "👤 Pelapor: {$c['reporter_name']} ({$c['reporter_phone']})\n"
-                    . "🛠️ Kendala: " . ($c['category_name'] ?? 'Gangguan Jaringan') . "\n"
-                    . "📝 Keterangan: {$c['description']}\n\n"
-                    . "━━━━━━━━━━━━━━━━━━━━\n"
-                    . "📲 *PERINTAH RESPON CEPAT TEKNISI:*\n\n"
-                    . "1️⃣ *Mulai Kerjakan di Lokasi:*\n"
+                    . "* No. Tiket: *{$c['ticket_number']}*\n"
+                    . "* OPD: *{$c['opd_name']}*\n"
+                    . "* Lokasi: {$c['location']}\n"
+                    . "* Pelapor: {$c['reporter_name']} ({$c['reporter_phone']})\n"
+                    . "* Kendala: " . ($c['category_name'] ?? 'Gangguan Jaringan') . "\n"
+                    . "* Keterangan: {$c['description']}\n\n"
+                    . "----------------------------------------\n"
+                    . "* PERINTAH RESPON CEPAT TEKNISI:\n\n"
+                    . "1. Mulai Kerjakan di Lokasi:\n"
                     . "Balas chat ini:\n"
-                    . "👉 *PROSES_{$c['ticket_number']}*\n"
+                    . "*PROSES_{$c['ticket_number']}*\n"
                     . "_(atau: PROSES {$c['ticket_number']})_\n\n"
-                    . "2️⃣ *Selesai Penanganan:*\n"
+                    . "2. Selesai Penanganan:\n"
                     . "Balas chat ini:\n"
-                    . "👉 *SELESAI_{$c['ticket_number']} <catatan/solusi>*\n\n"
-                    . "3️⃣ *Menunggu Alat / Pihak Ketiga:*\n"
-                    . "👉 *MENUNGGU_{$c['ticket_number']} <alasan>*\n\n"
-                    . "4️⃣ *Cek Semua Tugas Aktif:*\n"
-                    . "👉 Ketik: *TUGAS*\n\n"
-                    . "🔗 Foto Aduan & Tracking Publik:\n"
+                    . "*SELESAI_{$c['ticket_number']} <catatan/solusi>*\n\n"
+                    . "3. Menunggu Alat / Pihak Ketiga:\n"
+                    . "*MENUNGGU_{$c['ticket_number']} <alasan>*\n\n"
+                    . "4. Cek Semua Tugas Aktif:\n"
+                    . "Ketik: *TUGAS*\n\n"
+                    . "Foto Aduan & Tracking Publik:\n"
                     . "{$trackingUrl}\n"
-                    . "━━━━━━━━━━━━━━━━━━━━\n"
+                    . "----------------------------------------\n"
                     . "_SILANI POLMAN_";
             }
 
@@ -366,7 +367,7 @@ class WhatsAppNotificationService
         ]);
 
         if (!$message) {
-            $message = "Halo *{$c['reporter_name']}*\n\nAduan internet Anda *{$c['ticket_number']}* telah *SELESAI* ditangani! 🎉\n\n👨‍🔧 Teknisi: {$c['technician_name']}\n🛠️ Penanganan: {$c['action_taken']}\n💡 Solusi: {$c['solution']}\n\nMohon lakukan konfirmasi penyelesaian pada link tracking di bawah ini:\n{$trackingUrl}\n\nTerima kasih.\n_SILANI POLMAN_";
+            $message = "Halo *{$c['reporter_name']}*,\n\nAduan internet Anda *{$c['ticket_number']}* telah *SELESAI* ditangani.\n\n* Teknisi: {$c['technician_name']}\n* Penanganan: {$c['action_taken']}\n* Solusi: {$c['solution']}\n\nMohon lakukan konfirmasi penyelesaian pada link tracking di bawah ini:\n{$trackingUrl}\n\nTerima kasih.\n_SILANI POLMAN - Diskominfo SP Kab. Polewali Mandar_";
         }
 
         return $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
@@ -395,7 +396,7 @@ class WhatsAppNotificationService
 
         // Also notify technician if assigned
         if (!empty($c['technician_phone'])) {
-            $adminAlert = "⚠️ *ADUAN DIBUKA KEMBALI*\n\nTiket: *{$c['ticket_number']}*\nOPD: {$c['opd_name']}\nPelapor: {$c['reporter_name']} ({$c['reporter_phone']})\nAlasan: {$reason}\n\nDetail:\n" . site_url('admin/complaints/detail/' . $c['id']);
+            $adminAlert = "*[ PEMBERITAHUAN ADUAN DIBUKA KEMBALI ]*\n\n* No. Tiket: *{$c['ticket_number']}*\n* OPD: {$c['opd_name']}\n* Pelapor: {$c['reporter_name']} ({$c['reporter_phone']})\n* Alasan: {$reason}\n\nDetail:\n" . site_url('admin/complaints/detail/' . $c['id']);
             $this->enqueueMessage($c['id'], $c['technician_phone'], $adminAlert);
         }
 
