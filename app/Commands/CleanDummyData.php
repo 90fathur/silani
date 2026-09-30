@@ -23,12 +23,13 @@ class CleanDummyData extends BaseCommand
         // 1. Disable foreign keys temporarily
         $db->disableForeignKeyChecks();
 
-        // 2. Clear transaction tables
+        // 2. Clear transaction tables & dummy OPDs
         $tablesToClean = [
             'complaint_photos',
             'complaint_histories',
             'complaints',
             'whatsapp_messages',
+            'opds',
         ];
 
         foreach ($tablesToClean as $table) {
@@ -40,8 +41,9 @@ class CleanDummyData extends BaseCommand
         $db->enableForeignKeyChecks();
 
         CLI::newLine();
-        CLI::write("✅ Selesai! Seluruh data transaksi uji coba telah dibersihkan.", 'green');
-        CLI::write("📌 Master Data OPD (30 OPD), Kategori, Template WA, User Admin, & Gateway tetap aman tersimpan.", 'cyan');
+        CLI::write("✅ Selesai! Seluruh data dummy (aduan & daftar OPD bawaan) telah dibersihkan.", 'green');
+        CLI::write("📌 Data OPD sekarang kosong & siap diinputkan data resmi dari menu Admin > Kelola OPD (/admin/opd).", 'cyan');
+        CLI::write("📌 Kategori Gangguan, Template WA, User Admin, & Gateway tetap aman tersimpan.", 'cyan');
         CLI::write("🎫 Tiket aduan baru berikutnya akan mulai dari nomor: NET-2026-000001", 'yellow');
     }
 }
