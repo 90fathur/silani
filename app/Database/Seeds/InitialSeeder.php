@@ -109,54 +109,8 @@ class InitialSeeder extends Seeder
         ];
         $db->table('technicians')->insertBatch($technicians);
 
-        // 3. Seed OPDs (Organisasi Perangkat Daerah Kabupaten Polewali Mandar)
-        $opdNames = [
-            ['Dinas Komunikasi, Informatika, Statistik dan Persandian', 'DISKOMINFO-SP', 'Jl. Manunggal No. 11, Pekkabata'],
-            ['Dinas Kesehatan', 'DINKES', 'Jl. Tritura No. 12, Polewali'],
-            ['Dinas Pendidikan dan Kebudayaan', 'DISDIKBUD', 'Jl. H.A. Depu No. 45, Polewali'],
-            ['Badan Perencanaan Pembangunan, Riset dan Inovasi Daerah (Bapperida)', 'BAPPERIDA', 'Kompleks Gabungan Dinas, Polewali'],
-            ['Badan Pendapatan Daerah', 'BAPENDA', 'Jl. Manunggal No. 15, Polewali'],
-            ['Badan Keuangan dan Aset Daerah', 'BKAD', 'Jl. Manunggal No. 17, Polewali'],
-            ['Badan Kepegawaian, Pendidikan dan Pelatihan', 'BKPP', 'Kompleks Gabungan Dinas, Polewali'],
-            ['Dinas Kependudukan dan Pencatatan Sipil', 'DISDUKCAPIL', 'Jl. Jenderal Sudirman No. 08, Polewali'],
-            ['Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu', 'DPMPTSP', 'Jl. Manunggal No. 05, Polewali'],
-            ['Dinas Pekerjaan Umum dan Penataan Ruang', 'PUPR', 'Jl. Kemakmuran No. 20, Polewali'],
-            ['Dinas Perumahan, Kawasan Permukiman dan Pertanahan', 'DPKPP', 'Kompleks Gabungan Dinas, Polewali'],
-            ['Dinas Lingkungan Hidup dan Kehutanan', 'DLHK', 'Jl. Budi Utomo No. 14, Polewali'],
-            ['Dinas Sosial', 'DINSOS', 'Jl. Kartini No. 22, Polewali'],
-            ['Dinas Tenaga Kerja dan Transmigrasi', 'DISNAKERTRANS', 'Kompleks Gabungan Dinas, Polewali'],
-            ['Dinas Perdagangan, Perindustrian, Koperasi dan UKM', 'DISPERINDAGKOP', 'Jl. Ahmad Yani No. 30, Polewali'],
-            ['Dinas Pertanian dan Pangan', 'DISTANPANG', 'Jl. Todilaling No. 10, Manding'],
-            ['Dinas Kelautan dan Perikanan', 'DKP', 'Jl. Bahari No. 03, Polewali'],
-            ['Dinas Pemuda, Olahraga dan Pariwisata', 'DISPOPAR', 'Stadion Salim Mengga, Polewali'],
-            ['Dinas Pemberdayaan Masyarakat dan Desa', 'DPMD', 'Kompleks Gabungan Dinas, Polewali'],
-            ['Dinas Perpustakaan dan Kearsipan', 'DISPUSIP', 'Jl. KH. Agus Salim No. 09, Polewali'],
-            ['Satuan Polisi Pamong Praja', 'SATPOL-PP', 'Jl. Manunggal No. 02, Polewali'],
-            ['Badan Penanggulangan Bencana Daerah', 'BPBD', 'Jl. Kartini No. 04, Polewali'],
-            ['Inspektorat Daerah', 'INSPEKTORAT', 'Kompleks Gabungan Dinas, Polewali'],
-            ['Sekretariat Daerah Kabupaten Polewali Mandar', 'SETDA', 'Jl. Manunggal No. 11, Polewali'],
-            ['Sekretariat DPRD Kabupaten Polewali Mandar', 'SETWAN', 'Jl. Andi Depu No. 10, Polewali'],
-            ['RSUD Hj. Andi Depu Polewali', 'RSUD-DEPUS', 'Jl. Dr. Ratulangi No. 50, Polewali'],
-            ['Kantor Kecamatan Polewali', 'KEC-POLEWALI', 'Jl. Ahmad Yani No. 01, Polewali'],
-            ['Kantor Kecamatan Wonomulyo', 'KEC-WONOMULYO', 'Jl. Jenderal Sudirman No. 10, Wonomulyo'],
-            ['Kantor Kecamatan Campalagian', 'KEC-CAMPALAGIAN', 'Jl. Poros Majene-Mamuju, Campalagian'],
-            ['Kantor Kecamatan Tinambung', 'KEC-TINAMBUNG', 'Jl. Poros Tinambung, Tinambung'],
-        ];
-
-        $opds = [];
-        foreach ($opdNames as $item) {
-            $opds[] = [
-                'name'           => $item[0],
-                'code'           => $item[1],
-                'address'        => $item[2],
-                'contact_person' => 'Operator OPD',
-                'phone'          => '082188776655',
-                'is_active'      => 1,
-                'created_at'     => $now,
-                'updated_at'     => $now,
-            ];
-        }
-        $db->table('opds')->insertBatch($opds);
+        // 3. Seed 55 Official OPDs from opd.xlsx
+        (new OpdSeeder($this->db))->run();
 
         // 4. Seed Problem Categories
         $categories = [
