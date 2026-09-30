@@ -94,6 +94,13 @@ class WhatsAppGateway extends BaseController
         $webhookSecret = trim((string) $this->request->getPost('webhook_secret'));
         $gatewayNumber = trim((string) $this->request->getPost('gateway_number'));
         $teamGroupId   = trim((string) $this->request->getPost('team_group_id'));
+        if (str_starts_with($teamGroupId, '128363')) {
+            $teamGroupId = '120363' . substr($teamGroupId, 6);
+        }
+        if (!empty($teamGroupId) && !str_contains($teamGroupId, '@')) {
+            $teamGroupId .= '@g.us';
+        }
+
         $notifyGroup   = $this->request->getPost('notify_group_new_complaint') ? 1 : 0;
         $isEnabled     = $this->request->getPost('is_enabled') ? 1 : 0;
 
@@ -134,6 +141,13 @@ class WhatsAppGateway extends BaseController
     {
         $settings = $this->settingModel->getSettings();
         $groupId  = trim($this->request->getPost('team_group_id') ?? ($settings['team_group_id'] ?? ''));
+
+        if (str_starts_with($groupId, '128363')) {
+            $groupId = '120363' . substr($groupId, 6);
+        }
+        if (!empty($groupId) && !str_contains($groupId, '@')) {
+            $groupId .= '@g.us';
+        }
 
         if (empty($groupId)) {
             return redirect()->back()->with('error', 'ID / JID Grup WhatsApp belum diisi. Masukkan ID Grup terlebih dahulu.');
