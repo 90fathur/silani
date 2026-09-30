@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= esc($title ?? 'Admin Panel - SILANI POLMAN') ?></title>
   <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/img/logo-polman.svg') ?>">
-  <link rel="stylesheet" href="<?= base_url('assets/css/silani-admin.css') ?>">
+  <link rel="stylesheet" href="<?= base_url('assets/css/silani-admin.css') ?>?v=<?= file_exists(FCPATH . 'assets/css/silani-admin.css') ? filemtime(FCPATH . 'assets/css/silani-admin.css') : '2.2' ?>">
   <!-- Chart.js for Admin Analytics -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
@@ -209,6 +209,6 @@
 
   </div>
 
-  <script src="<?= base_url('assets/js/silani-admin.js') ?>"></script>
+  <script src="<?= base_url('assets/js/silani-admin.js') ?>?v=<?= file_exists(FCPATH . 'assets/js/silani-admin.js') ? filemtime(FCPATH . 'assets/js/silani-admin.js') : '2.2' ?>"></script>
 </body>
 </html>

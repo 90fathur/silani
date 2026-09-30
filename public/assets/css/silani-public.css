@@ -79,13 +79,21 @@ a:hover {
 .brand-wrapper {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  flex-shrink: 0;
+  text-decoration: none;
 }
 
 .brand-logo {
   width: 44px;
   height: 44px;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
 }
 
 .brand-text h1 {
@@ -94,6 +102,7 @@ a:hover {
   letter-spacing: -0.5px;
   color: var(--primary-dark);
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .brand-text span {
@@ -102,6 +111,7 @@ a:hover {
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  white-space: nowrap;
 }
 
 /* Nav Container & Desktop Menu */
@@ -919,8 +929,8 @@ textarea.form-control {
   }
 }
 
-/* Smartphone Screens (<= 768px) */
-@media (max-width: 768px) {
+/* Smartphone & Tablet Screens (<= 860px) */
+@media (max-width: 860px) {
   /* Prevent iOS zoom-on-focus: inputs must have min 16px font-size */
   input[type="text"],
   input[type="tel"],
@@ -959,14 +969,16 @@ textarea.form-control {
   .brand-logo {
     width: 36px;
     height: 36px;
+    flex-shrink: 0;
   }
 
   .brand-text h1 {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
+    white-space: nowrap;
   }
 
   .brand-text span {
-    font-size: 0.68rem;
+    display: none !important; /* Hide subtitle on mobile so brand text never wraps */
   }
 
   .nav-mobile-toggle {

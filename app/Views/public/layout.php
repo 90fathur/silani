@@ -6,7 +6,7 @@
   <title><?= esc($title ?? 'SILANI POLMAN - Layanan Aduan Internet OPD Kab. Polewali Mandar') ?></title>
   <meta name="description" content="Sistem Layanan Aduan Internet OPD Kabupaten Polewali Mandar (SILANI POLMAN). Layanan pengaduan trouble ticket jaringan fiber optic, internet putus, wifi kantor, dan helpdesk TIK Diskominfo SP.">
   <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/img/logo-polman.svg') ?>">
-  <link rel="stylesheet" href="<?= base_url('assets/css/silani-public.css') ?>">
+  <link rel="stylesheet" href="<?= base_url('assets/css/silani-public.css') ?>?v=<?= file_exists(FCPATH . 'assets/css/silani-public.css') ? filemtime(FCPATH . 'assets/css/silani-public.css') : '2.2' ?>">
 </head>
 <body>
 
@@ -112,6 +112,6 @@
     </div>
   </footer>
 
-  <script src="<?= base_url('assets/js/silani-public.js') ?>"></script>
+  <script src="<?= base_url('assets/js/silani-public.js') ?>?v=<?= file_exists(FCPATH . 'assets/js/silani-public.js') ? filemtime(FCPATH . 'assets/js/silani-public.js') : '2.2' ?>"></script>
 </body>
 </html>
