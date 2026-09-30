@@ -63,6 +63,11 @@ Vagrantfile
 /writable/debugbar/*
 !/writable/debugbar/index.html
 
+# Public uploads & null sessions
+public/null/*
+public/uploads/complaints/*
+!public/uploads/complaints/.gitkeep
+
 php_errors.log
 
 #-------------------------

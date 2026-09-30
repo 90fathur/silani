@@ -102,6 +102,11 @@ class CloudChatService implements WhatsAppGatewayInterface
             return $phoneNumber;
         }
 
+        // WhatsApp Group ID starting with 120363 (standard WhatsApp group format)
+        if (str_starts_with($phoneNumber, '120363')) {
+            return $phoneNumber . '@g.us';
+        }
+
         // Old WhatsApp group format with dash e.g. 62812345678-1612345678
         if (str_contains($phoneNumber, '-')) {
             return $phoneNumber . '@g.us';
