@@ -27,8 +27,8 @@ class ImportInternetServices extends BaseCommand
         $totalAll = $db->table("internet_services")->countAllResults();
 
         CLI::write("Berhasil mengimpor data internet ke database!", "green");
-        CLI::write("- HSI (IndiHome): {$totalHsi} titik layanan", "cyan");
-        CLI::write("- WMS (Wifi Managed Service): {$totalWms} titik layanan", "cyan");
-        CLI::write("- Total Layanan Terdaftar: {$totalAll} titik layanan", "green");
+        CLI::write("- HSI (IndiHome): {$stats['total_hsi']} titik layanan", "cyan");
+        CLI::write("- WMS (Wifi Managed Service): {$stats['total_wms']} titik layanan", "cyan");
+        CLI::write("- Total Layanan Terdaftar: {$stats['total_all']} titik layanan", "green");
     }
 }

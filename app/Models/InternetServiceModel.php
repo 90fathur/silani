@@ -77,9 +77,10 @@ class InternetServiceModel extends Model
      */
     public function getStats(): array
     {
-        $totalAll = $this->countAllResults(false);
-        $totalHsi = $this->where('type', 'HSI')->countAllResults(false);
-        $totalWms = $this->where('type', 'WMS')->countAllResults(false);
+        $db = $this->db;
+        $totalAll = $db->table($this->table)->countAllResults();
+        $totalHsi = $db->table($this->table)->where('type', 'HSI')->countAllResults();
+        $totalWms = $db->table($this->table)->where('type', 'WMS')->countAllResults();
 
         return [
             'total_all' => $totalAll,
