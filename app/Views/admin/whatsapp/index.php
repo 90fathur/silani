@@ -163,15 +163,49 @@
         </div>
       </div>
 
+      <!-- Pengaturan Notifikasi ke Nomor HP Admin (Verifikator) -->
+      <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span style="font-size: 14px;">👨‍💻</span>
+            <strong style="font-size: 12px; color: #1e40af;">Nomor WhatsApp Admin (Verifikator Aduan Pertama)</strong>
+            <span class="badge-admin DIPROSES" style="font-size: 10px;">Filter Verifikasi</span>
+          </div>
+          <span style="font-size: 11px; color: #1e3a8a;">Aduan baru masuk ke Admin dulu sebelum diteruskan ke grup</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start;">
+          <div>
+            <label style="display:block; font-weight:600; font-size:11px; margin-bottom:4px; color: #1e40af;">
+              Nomor WhatsApp Admin:
+            </label>
+            <input type="text" name="admin_phone" value="<?= esc($settings['admin_phone'] ?? '08124148559') ?>" class="filter-input" style="width: 100%; font-family: var(--admin-font-mono);" placeholder="Contoh: 08124148559">
+            <div style="font-size: 10.5px; color: #1e40af; margin-top: 4px; line-height: 1.4;">
+              Setiap kali ada laporan masuk dari OPD, pesan notifikasi beserta link detail akan dikirimkan ke nomor ini terlebih dahulu agar Admin dapat memeriksa, memverifikasi, dan menautkan nomor internet/SID sebelum disiarkan ke grup teknisi.
+            </div>
+          </div>
+
+          <div>
+            <label style="display:block; font-weight:600; font-size:11px; margin-bottom:4px; color: #1e40af;">
+              Status Notifikasi Admin:
+            </label>
+            <label style="font-size: 11.5px; cursor: pointer; display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+              <input type="checkbox" name="notify_admin_new_complaint" value="1" <?= (!empty($settings['notify_admin_new_complaint'])) ? 'checked' : '' ?>>
+              <span style="color: #1e3a8a; font-weight: 500;">📲 Kirim aduan baru ke WA Admin</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
       <!-- Pengaturan Broadcast Grup WhatsApp Tim Teknis -->
       <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px;">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
           <div style="display: flex; align-items: center; gap: 6px;">
             <span style="font-size: 14px;">👥</span>
             <strong style="font-size: 12px; color: #166534;">Grup WhatsApp Tim Teknis / Monitoring (Siaga Aduan OPD)</strong>
-            <span class="badge-admin SELESAI" style="font-size: 10px;">Fitur Rekomendasi</span>
+            <span class="badge-admin SELESAI" style="font-size: 10px;">Disiarkan Pasca Verifikasi</span>
           </div>
-          <span style="font-size: 11px; color: #15803d;">Tiket baru langsung masuk ke grup tanpa perlu login web</span>
+          <span style="font-size: 11px; color: #15803d;">Otomatis disiarkan ke grup setelah Admin memverifikasi & menautkan data internet</span>
         </div>
 
         <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 14px; align-items: start;">

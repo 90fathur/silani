@@ -110,6 +110,9 @@ class WhatsAppGateway extends BaseController
             $apiUrl = str_replace('api.cloudchat.id', 'app.cloudchat.id/api/public/v1', $apiUrl);
         }
 
+        $adminPhone   = trim((string) $this->request->getPost('admin_phone'));
+        $notifyAdmin  = $this->request->getPost('notify_admin_new_complaint') ? 1 : 0;
+
         $updateData = [
             'is_enabled'                 => $isEnabled,
             'api_url'                    => $apiUrl,
@@ -118,6 +121,8 @@ class WhatsAppGateway extends BaseController
             'gateway_number'             => $gatewayNumber,
             'team_group_id'              => $teamGroupId,
             'notify_group_new_complaint' => $notifyGroup,
+            'admin_phone'                => $adminPhone ?: '08124148559',
+            'notify_admin_new_complaint' => $notifyAdmin,
             'webhook_url'                => site_url('api/webhooks/cloudchat'),
             'updated_at'                 => date('Y-m-d H:i:s'),
         ];

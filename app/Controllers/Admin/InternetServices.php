@@ -160,13 +160,42 @@ class InternetServices extends BaseController
             ]);
         }
 
-        $complaintModel->update($complaintId, [
+        $updateFields = [
             'internet_service_id' => $serviceId,
-        ]);
+        ];
+
+        // Jika status masih BARU, otomatis ubah status menjadi DIVERIFIKASI
+        $isNewlyVerified = false;
+        if ($complaint['status'] === 'BARU') {
+            $updateFields['status']      = 'DIVERIFIKASI';
+            $updateFields['verified_at']  = date('Y-m-d H:i:s');
+            $isNewlyVerified = true;
+        }
+
+        $complaintModel->update($complaintId, $updateFields);
+
+        // Siarkan ke Grup WhatsApp Teknisi karena nomor internet sudah ditautkan & tiket sudah diverifikasi!
+        try {
+            $notifier = new \App\Libraries\WhatsApp\WhatsAppNotificationService();
+            $notifier->sendNewComplaintToGroupNotification($complaintId);
+
+            // Jika baru diverifikasi, kirim juga notifikasi diverifikasi ke pelapor
+            if ($isNewlyVerified) {
+                $notifier->sendVerifiedNotification($complaintId);
+            }
+        } catch (\Throwable $e) {
+            log_message('error', "Auto-broadcast to group after linking internet service failed: " . $e->getMessage());
+        }
+
+        $msg = 'Berhasil mencocokkan data internet! Tiket telah diverifikasi dan disiarkan ke Grup WhatsApp Teknisi.';
+
+        if (!$this->request->isAJAX()) {
+            return redirect()->back()->with('success', $msg);
+        }
 
         return $this->response->setJSON([
             'status'  => 'success',
-            'message' => 'Berhasil mencocokkan data layanan internet dengan tiket aduan!',
+            'message' => $msg,
             'service' => $service,
         ]);
     }

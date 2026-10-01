@@ -171,6 +171,15 @@ class Complaints extends BaseController
         try {
             if ($newStatus === 'DIVERIFIKASI') {
                 $this->notifier->sendVerifiedNotification($id);
+
+                // Jika nomor internet/SID sudah ditautkan, otomatis siarkan ke grup teknisi
+                if (!empty($complaint['internet_service_id'])) {
+                    try {
+                        $this->notifier->sendNewComplaintToGroupNotification($id);
+                    } catch (\Throwable $e) {
+                        log_message('error', "Group notification on verification error: " . $e->getMessage());
+                    }
+                }
             } elseif ($newStatus === 'DIPROSES') {
                 $this->notifier->sendProcessingNotification($id);
             } elseif ($newStatus === 'MENUNGGU') {
@@ -196,7 +205,7 @@ class Complaints extends BaseController
         }
 
         try {
-            $msgId = $this->notifier->sendNewComplaintToGroupNotification($id);
+            $msgId = $this->notifier->sendNewComplaintToGroupNotification($id, true);
             if ($msgId) {
                 $this->historyModel->log(
                     $id,

@@ -113,24 +113,88 @@ class WhatsAppNotificationService
 
         $res = $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
 
-        // Otomatis broadcast tiket baru ke Grup WhatsApp Tim Teknis / Monitoring
+        // Kirim aduan baru ke Nomor HP Admin terlebih dahulu untuk diverifikasi & ditautkan data internet
         try {
-            $this->sendNewComplaintToGroupNotification($complaintId);
+            $this->sendNewComplaintToAdminNotification($complaintId);
         } catch (\Throwable $e) {
-            log_message('error', "Failed broadcasting new complaint #{$complaintId} to WA group: " . $e->getMessage());
+            log_message('error', "Failed sending new complaint #{$complaintId} alert to admin WA: " . $e->getMessage());
         }
 
         return $res;
     }
 
     /**
-     * 1b. Broadcast New Complaint directly to WhatsApp Technical Group
+     * 1a. Send alert notification to Admin's WhatsApp number for verification & internet linking
      */
-    public function sendNewComplaintToGroupNotification(int $complaintId): ?int
+    public function sendNewComplaintToAdminNotification(int $complaintId): ?int
+    {
+        $setting = $this->db->table('whatsapp_settings')->get()->getRowArray();
+        if (!$setting || empty($setting['is_enabled'])) {
+            return null;
+        }
+
+        $adminPhone = !empty($setting['admin_phone']) ? $setting['admin_phone'] : '08124148559';
+        if (empty($adminPhone) || empty($setting['notify_admin_new_complaint'])) {
+            return null;
+        }
+
+        $c = $this->getComplaintData($complaintId);
+        if (!$c) return null;
+
+        $adminDetailUrl = site_url('admin/complaints/detail/' . $c['id']);
+        $createdAtFormatted = date('d/m/Y H:i', strtotime($c['created_at'])) . ' WITA';
+
+        $photos = $this->db->table('complaint_photos')
+            ->where('complaint_id', $complaintId)
+            ->where('type', 'reporter')
+            ->get()
+            ->getResultArray();
+
+        $photoCount = count($photos);
+
+        $message = "*[ NOTIFIKASI LAPORAN BARU MASUK - PERLU VERIFIKASI ]*\n"
+            . "Diskominfo SP Kab. Polewali Mandar\n\n"
+            . "Halo Admin, telah masuk aduan kendala baru dari OPD:\n\n"
+            . "* No. Tiket: *{$c['ticket_number']}*\n"
+            . "* OPD: *{$c['opd_name']}*\n"
+            . "* Lokasi/Ruang: {$c['location']}\n"
+            . "* Pelapor: *{$c['reporter_name']}* ({$c['reporter_phone']})\n"
+            . "* Kendala: {$c['category_name']}\n"
+            . "* Waktu: {$createdAtFormatted}\n"
+            . "* Foto Terlampir: " . ($photoCount > 0 ? "Ada ({$photoCount} foto)" : "Tidak ada foto") . "\n\n"
+            . "* Deskripsi Kendala:\n_{$c['description']}_\n\n"
+            . "----------------------------------------\n"
+            . "👉 *Buka Tiket untuk Verifikasi & Tautkan Data Internet:*\n"
+            . "{$adminDetailUrl}\n"
+            . "----------------------------------------\n"
+            . "_Setelah Anda verifikasi dan tautkan data internet (SID/No. Internet) di atas, tiket ini akan otomatis diteruskan ke Grup WhatsApp Teknisi._";
+
+        return $this->enqueueMessage($c['id'], $adminPhone, $message);
+    }
+
+    /**
+     * 1b. Broadcast Verified Complaint directly to WhatsApp Technical Group
+     */
+    public function sendNewComplaintToGroupNotification(int $complaintId, bool $forceResend = false): ?int
     {
         $setting = $this->db->table('whatsapp_settings')->get()->getRowArray();
         if (!$setting || empty($setting['is_enabled']) || empty($setting['team_group_id']) || empty($setting['notify_group_new_complaint'])) {
             return null;
+        }
+
+        // Prevent duplicate broadcast unless forceResend is true
+        if (!$forceResend) {
+            $alreadySent = $this->db->table('whatsapp_messages')
+                ->where('complaint_id', $complaintId)
+                ->where('phone_number', $setting['team_group_id'])
+                ->where('direction', 'OUTBOUND')
+                ->whereIn('status', ['SUCCESS', 'SENT', 'PENDING'])
+                ->countAllResults();
+
+            if ($alreadySent > 0) {
+                log_message('notice', "Complaint #{$complaintId} already broadcasted to WA group, skipping duplicate.");
+                return null;
+            }
         }
 
         $c = $this->getComplaintData($complaintId);
