@@ -19,8 +19,10 @@ class Settings extends BaseController
 
     public function index(): string
     {
-        $settings = $this->settingModel->findAll();
+        $settings  = $this->settingModel->findAll();
         $templates = $this->templateModel->findAll();
+        $db        = \Config\Database::connect();
+        $waSettings = $db->table('whatsapp_settings')->get()->getRowArray();
 
         $configMap = [];
         foreach ($settings as $s) {
@@ -32,6 +34,7 @@ class Settings extends BaseController
             'activeMenu' => 'settings',
             'config'     => $configMap,
             'templates'  => $templates,
+            'waSettings' => $waSettings,
         ]);
     }
 
@@ -52,6 +55,14 @@ class Settings extends BaseController
             if ($val !== null) {
                 SettingModel::setSetting($key, trim($val));
             }
+        }
+
+        $adminPhone = $this->request->getPost('admin_phone');
+        if ($adminPhone !== null) {
+            $db = \Config\Database::connect();
+            $db->table('whatsapp_settings')->where('id', 1)->update([
+                'admin_phone' => trim($adminPhone),
+            ]);
         }
 
         return redirect()->to(site_url('admin/settings'))->with('success', 'Pengaturan umum berhasil disimpan.');

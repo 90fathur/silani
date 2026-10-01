@@ -39,8 +39,18 @@
           </div>
 
           <div style="margin-bottom: 10px;">
-            <label style="display:block; font-weight:600; margin-bottom:3px; font-size:11.5px;">Nomor WA Helpdesk:</label>
-            <input type="text" name="helpdesk_phone" value="<?= esc($config['helpdesk_phone'] ?? '') ?>" class="filter-input" style="width: 100%;">
+            <label style="display:block; font-weight:600; margin-bottom:3px; font-size:11.5px;">Nomor WA Helpdesk (Publik):</label>
+            <input type="text" name="helpdesk_phone" value="<?= esc($config['helpdesk_phone'] ?? '') ?>" class="filter-input" style="width: 100%;" placeholder="08xxxxxxxxxx">
+          </div>
+
+          <div style="margin-bottom: 10px; background: #eff6ff; border: 1px solid #bfdbfe; padding: 10px; border-radius: 6px;">
+            <label style="display:block; font-weight:700; margin-bottom:3px; font-size:11.5px; color: #1e40af;">
+              👨‍💻 Nomor WhatsApp Admin (Penerima Laporan Pertama):
+            </label>
+            <input type="text" name="admin_phone" value="<?= esc($waSettings['admin_phone'] ?? '08124148559') ?>" class="filter-input mono" style="width: 100%; font-weight: 700; color: #1e40af;" placeholder="08124148559">
+            <span style="font-size: 10px; color: #1e40af; display: block; margin-top: 3px;">
+              Laporan baru dari OPD masuk ke nomor ini terlebih dahulu untuk diverifikasi & ditautkan nomor internet/SID sebelum disiarkan ke grup teknisi.
+            </span>
           </div>
 
           <div style="margin-bottom: 10px;">
