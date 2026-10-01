@@ -59,6 +59,14 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
     $routes->post('categories/save', '\App\Controllers\Admin\ProblemCategories::save');
     $routes->post('categories/delete/(:num)', '\App\Controllers\Admin\ProblemCategories::delete/$1');
 
+    // Internet Services (WMS & HSI Telkom)
+    $routes->get('internet-services', '\App\Controllers\Admin\InternetServices::index');
+    $routes->post('internet-services/save', '\App\Controllers\Admin\InternetServices::save');
+    $routes->get('internet-services/delete/(:num)', '\App\Controllers\Admin\InternetServices::delete/$1');
+    $routes->get('internet-services/ajax-search', '\App\Controllers\Admin\InternetServices::ajaxSearch');
+    $routes->post('internet-services/link-complaint', '\App\Controllers\Admin\InternetServices::linkComplaint');
+    $routes->get('internet-services/unlink-complaint/(:num)', '\App\Controllers\Admin\InternetServices::unlinkComplaint/$1');
+
     // WhatsApp Gateway
     $routes->get('whatsapp', '\App\Controllers\Admin\WhatsAppGateway::index');
     $routes->post('whatsapp/update-settings', '\App\Controllers\Admin\WhatsAppGateway::updateSettings');

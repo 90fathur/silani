@@ -21,6 +21,7 @@ class ComplaintModel extends Model
         'reporter_position',
         'problem_category_id',
         'serial_number',
+        'internet_service_id',
         'location',
         'description',
         'incident_at',
@@ -90,10 +91,11 @@ class ComplaintModel extends Model
     public function getWithRelations(?int $id = null, array $filters = [], int $limit = 0, int $offset = 0)
     {
         $builder = $this->db->table($this->table)
-            ->select('complaints.*, opds.name as opd_name, opds.code as opd_code, problem_categories.name as category_name, problem_categories.severity_level, technicians.name as technician_name, technicians.phone as technician_phone')
+            ->select('complaints.*, opds.name as opd_name, opds.code as opd_code, problem_categories.name as category_name, problem_categories.severity_level, technicians.name as technician_name, technicians.phone as technician_phone, internet_services.type as internet_type, internet_services.instansi_lokasi as internet_location, internet_services.service_type as internet_service_type, internet_services.nomor_internet, internet_services.nomor_telpon as internet_phone, internet_services.bandwidth as internet_bandwidth, internet_services.sc_number as internet_sc, internet_services.sid as internet_sid, internet_services.sales_order as internet_sales_order, internet_services.status as internet_status, internet_services.notes as internet_notes')
             ->join('opds', 'opds.id = complaints.opd_id', 'left')
             ->join('problem_categories', 'problem_categories.id = complaints.problem_category_id', 'left')
             ->join('technicians', 'technicians.id = complaints.technician_id', 'left')
+            ->join('internet_services', 'internet_services.id = complaints.internet_service_id', 'left')
             ->where('complaints.deleted_at IS NULL', null, false);
 
         if ($id !== null) {

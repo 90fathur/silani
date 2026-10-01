@@ -117,6 +117,151 @@
       </div>
     </div>
 
+    <!-- Card Data Internet (WMS / HSI) -->
+    <div class="admin-card" style="border-top: 3px solid <?= !empty($complaint['internet_service_id']) ? ($complaint['internet_type'] === 'WMS' ? '#2563eb' : '#10b981') : '#cbd5e1' ?>;">
+      <div class="admin-card-header" style="background: <?= !empty($complaint['internet_service_id']) ? ($complaint['internet_type'] === 'WMS' ? '#eff6ff' : '#f0fdf4') : '#f8fafc' ?>;">
+        <div class="admin-card-title" style="display: flex; align-items: center; gap: 8px;">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+          <span>Data Jaringan Internet Terdaftar (WMS / HSI)</span>
+          <?php if (!empty($complaint['internet_service_id'])): ?>
+            <?php if ($complaint['internet_type'] === 'WMS'): ?>
+              <span style="background: #2563eb; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;">📶 WMS (Sheet 2)</span>
+            <?php else: ?>
+              <span style="background: #10b981; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;">🌐 HSI / IndiHome (Sheet 1)</span>
+            <?php endif; ?>
+          <?php else: ?>
+            <span style="background: #e2e8f0; color: #64748b; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px;">Belum Dicocokkan</span>
+          <?php endif; ?>
+        </div>
+
+        <div style="display: flex; gap: 6px;">
+          <button type="button" onclick="openMatchInternetModal()" class="btn-admin btn-admin-primary" style="padding: 4px 10px; font-size: 11.5px; display: inline-flex; align-items: center; gap: 4px;">
+            🔍 <?= !empty($complaint['internet_service_id']) ? 'Ganti Pencocokan' : 'Cocokkan Data Internet' ?>
+          </button>
+          <?php if (!empty($complaint['internet_service_id'])): ?>
+            <a href="<?= site_url('admin/internet-services/unlink-complaint/' . $complaint['id']) ?>" 
+               onclick="return confirm('Apakah Anda yakin ingin melepas tautan data internet dari tiket ini?')" 
+               class="btn-admin btn-admin-outline" style="padding: 4px 10px; font-size: 11.5px; color: #ef4444; border-color: #fca5a5;">
+              Lepas
+            </a>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <div class="admin-card-body">
+        <?php if (!empty($complaint['internet_service_id'])): ?>
+          <table class="detail-table">
+            <tr>
+              <td class="label">Instansi / Titik Lokasi</td>
+              <td class="val" style="font-weight: 800; color: #0f172a; font-size: 13px;">
+                <?= esc($complaint['internet_location']) ?>
+                <span style="font-size: 11px; font-weight: normal; color: #64748b;">(<?= esc($complaint['internet_service_type']) ?>)</span>
+              </td>
+            </tr>
+
+            <?php if ($complaint['internet_type'] === 'WMS'): ?>
+              <tr>
+                <td class="label">SID (Service ID)</td>
+                <td class="val">
+                  <span style="font-family: monospace; font-size: 13px; font-weight: 800; color: #1e40af; background: #eff6ff; padding: 2px 8px; border-radius: 4px; border: 1px solid #bfdbfe;">
+                    <?= esc($complaint['internet_sid']) ?>
+                  </span>
+                  <button type="button" onclick="copyText('<?= esc($complaint['internet_sid']) ?>')" style="background: none; border: none; cursor: pointer; color: #64748b;" title="Salin SID">📋</button>
+                </td>
+              </tr>
+              <tr>
+                <td class="label">Sales Order</td>
+                <td class="val" style="font-family: monospace;"><?= esc($complaint['internet_sales_order'] ?? '-') ?></td>
+              </tr>
+            <?php else: ?>
+              <tr>
+                <td class="label">Nomor Internet</td>
+                <td class="val">
+                  <span style="font-family: monospace; font-size: 13px; font-weight: 800; color: #0f172a; background: #f8fafc; padding: 2px 8px; border-radius: 4px; border: 1px solid #cbd5e1;">
+                    <?= esc($complaint['nomor_internet']) ?>
+                  </span>
+                  <button type="button" onclick="copyText('<?= esc($complaint['nomor_internet']) ?>')" style="background: none; border: none; cursor: pointer; color: #64748b;" title="Salin Nomor">📋</button>
+                </td>
+              </tr>
+              <tr>
+                <td class="label">Nomor Telpon</td>
+                <td class="val" style="font-family: monospace;"><?= esc($complaint['internet_phone'] ?? '-') ?></td>
+              </tr>
+              <tr>
+                <td class="label">SC (Service Code)</td>
+                <td class="val" style="font-family: monospace;"><?= esc($complaint['internet_sc'] ?? '-') ?></td>
+              </tr>
+            <?php endif; ?>
+
+            <tr>
+              <td class="label">Bandwidth & Status</td>
+              <td class="val">
+                <span style="background: #e0f2fe; color: #0369a1; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 11px;">
+                  ⚡ <?= esc($complaint['internet_bandwidth'] ?? '20 Mbps') ?>
+                </span>
+                <span style="background: #dcfce7; color: #166534; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-left: 6px;">
+                  ✓ <?= esc($complaint['internet_status']) ?>
+                </span>
+              </td>
+            </tr>
+
+            <?php if (!empty($complaint['internet_notes'])): ?>
+              <tr>
+                <td class="label">Catatan / Titik ODP</td>
+                <td class="val" style="color: #b45309; font-weight: 600;">
+                  📌 <?= esc($complaint['internet_notes']) ?>
+                </td>
+              </tr>
+            <?php endif; ?>
+          </table>
+
+        <?php else: ?>
+          <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 14px; text-align: center;">
+            <p style="font-size: 12px; color: #64748b; margin: 0 0 10px 0;">
+              ℹ️ Tiket aduan dari <strong><?= esc($complaint['opd_name']) ?></strong> ini belum dicocokkan dengan titik layanan internet Telkom.
+            </p>
+
+            <?php if (!empty($suggestedInternetServices)): ?>
+              <div style="text-align: left; margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 10px;">
+                <span style="font-size: 11px; font-weight: 700; color: #334155; display: block; margin-bottom: 6px;">
+                  Rekomendasi Titik Layanan Sesuai OPD Ini:
+                </span>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  <?php foreach (array_slice($suggestedInternetServices, 0, 4) as $sugg): ?>
+                    <div style="display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #e2e8f0; padding: 8px 12px; border-radius: 6px;">
+                      <div>
+                        <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: <?= $sugg['type'] === 'WMS' ? '#dbeafe; color: #1e40af;' : '#dcfce7; color: #15803d;' ?>">
+                          <?= $sugg['type'] ?>
+                        </span>
+                        <strong style="font-size: 12px; color: #0f172a; margin-left: 6px;"><?= esc($sugg['instansi_lokasi']) ?></strong>
+                        <span style="font-size: 11px; color: #64748b; margin-left: 8px; font-family: monospace;">
+                          <?= $sugg['type'] === 'WMS' ? 'SID: ' . esc($sugg['sid']) : 'No. Internet: ' . esc($sugg['nomor_internet']) ?>
+                        </span>
+                      </div>
+                      <form action="<?= site_url('admin/internet-services/link-complaint') ?>" method="post" style="margin: 0;">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="complaint_id" value="<?= $complaint['id'] ?>">
+                        <input type="hidden" name="internet_service_id" value="<?= $sugg['id'] ?>">
+                        <button type="submit" class="btn-admin btn-admin-primary" style="padding: 3px 8px; font-size: 11px;">
+                          Tautkan Ini
+                        </button>
+                      </form>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+            <?php endif; ?>
+
+            <div style="margin-top: 12px;">
+              <button type="button" onclick="openMatchInternetModal()" class="btn-admin btn-admin-primary" style="font-size: 12px;">
+                🔍 Cari & Cocokkan Titik Layanan Lainnya
+              </button>
+            </div>
+          </div>
+        <?php endif; ?>
+      </div>
+    </div>
+
     <!-- Foto Pelapor Card -->
     <?php if (!empty($reporterPhotos)): ?>
       <div class="admin-card">
@@ -436,5 +581,121 @@
     </form>
   </div>
 </div>
+
+<!-- Modal 4: Cocokkan Data Internet (WMS / HSI) -->
+<div class="admin-modal-backdrop" id="modal_match_internet">
+  <div class="admin-modal" style="max-width: 680px; max-height: 85vh; display: flex; flex-direction: column;">
+    <div class="admin-modal-header" style="background: #eff6ff;">
+      <div class="admin-modal-title" style="color: #1e40af; display: flex; align-items: center; gap: 8px;">
+        <span>🌐 Cocokkan Titik Jaringan Internet (Telkom WMS / HSI)</span>
+      </div>
+      <button class="admin-modal-close" onclick="closeModal('modal_match_internet')">&times;</button>
+    </div>
+    
+    <div class="admin-modal-body" style="padding: 16px 20px; overflow-y: auto; flex: 1;">
+      <p style="font-size: 11.5px; color: #64748b; margin: 0 0 12px 0;">
+        Pilih titik layanan resmi dari Telkom yang sesuai dengan aduan dari <strong><?= esc($complaint['opd_name']) ?></strong> (<?= esc($complaint['location']) ?>):
+      </p>
+
+      <!-- Live Search Box -->
+      <div style="margin-bottom: 14px;">
+        <input type="text" id="internet_service_search" onkeyup="filterInternetList(this.value)" placeholder="Ketik kata kunci: nama instansi, nomor internet, SID, telpon, atau ODP..." 
+               class="filter-input" style="width: 100%; padding: 10px 14px; font-size: 12.5px; border: 2px solid #93c5fd; border-radius: 8px; box-sizing: border-box;">
+      </div>
+
+      <!-- Container list of internet services -->
+      <div id="internet_list_container" style="display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; padding-right: 4px;">
+        <div id="internet_loading" style="text-align: center; padding: 20px; color: #94a3b8;">
+          Memuat data layanan internet...
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-modal-footer">
+      <button type="button" class="btn-admin btn-admin-outline" onclick="closeModal('modal_match_internet')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openMatchInternetModal() {
+  openModal('modal_match_internet');
+  const searchInput = document.getElementById('internet_service_search');
+  if (searchInput) searchInput.value = '';
+  loadInternetServices('');
+}
+
+function loadInternetServices(keyword) {
+  const container = document.getElementById('internet_list_container');
+  container.innerHTML = '<div style="text-align:center; padding:20px; color:#94a3b8;">Memuat data titik layanan...</div>';
+
+  fetch('<?= site_url("admin/internet-services/ajax-search") ?>?opd_id=<?= $complaint["opd_id"] ?>&q=' + encodeURIComponent(keyword))
+    .then(r => r.json())
+    .then(data => {
+      if (!data.results || data.results.length === 0) {
+        container.innerHTML = '<div style="text-align:center; padding:30px; color:#94a3b8;">Tidak ada data titik layanan yang cocok. Coba kata kunci lain.</div>';
+        return;
+      }
+      let html = '';
+      data.results.forEach(s => {
+        const isWms = s.type === 'WMS';
+        const typeBadge = isWms 
+          ? '<span style="background:#dbeafe; color:#1e40af; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">WMS</span>' 
+          : '<span style="background:#dcfce7; color:#15803d; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">HSI</span>';
+        
+        let ident = '';
+        if (isWms) {
+          ident = s.sid ? `<span style="font-family:monospace; font-weight:700; color:#1e40af;">SID: ${s.sid}</span>` : '';
+          if (s.sales_order) ident += ` | SO: ${s.sales_order}`;
+        } else {
+          ident = s.nomor_internet ? `<span style="font-family:monospace; font-weight:700; color:#0f172a;">No: ${s.nomor_internet}</span>` : '';
+          if (s.nomor_telpon) ident += ` | Telp: ${s.nomor_telpon}`;
+          if (s.sc_number) ident += ` | SC: ${s.sc_number}`;
+        }
+
+        html += `
+          <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; background: #fff; transition: background 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">
+            <div>
+              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 3px;">
+                ${typeBadge}
+                <strong style="font-size: 12.5px; color: #0f172a;">${s.instansi_lokasi}</strong>
+              </div>
+              <div style="font-size: 11px; color: #64748b;">
+                ${ident} ${s.bandwidth ? ' • ⚡ ' + s.bandwidth : ''}
+              </div>
+              ${s.notes ? `<div style="font-size: 10.5px; color: #b45309; margin-top: 2px;">📌 ${s.notes}</div>` : ''}
+            </div>
+            <form action="<?= site_url('admin/internet-services/link-complaint') ?>" method="post" style="margin: 0; flex-shrink: 0; margin-left: 10px;">
+              <?= csrf_field() ?>
+              <input type="hidden" name="complaint_id" value="<?= $complaint['id'] ?>">
+              <input type="hidden" name="internet_service_id" value="${s.id}">
+              <button type="submit" class="btn-admin btn-admin-primary" style="padding: 4px 10px; font-size: 11.5px; white-space: nowrap;">
+                ✓ Pilih & Tautkan
+              </button>
+            </form>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    })
+    .catch(err => {
+      container.innerHTML = '<div style="color:#ef4444; padding:20px; text-align:center;">Gagal memuat data: ' + err + '</div>';
+    });
+}
+
+let searchTimer;
+function filterInternetList(val) {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    loadInternetServices(val);
+  }, 250);
+}
+
+function copyText(txt) {
+  navigator.clipboard.writeText(txt).then(() => {
+    alert('Tersalin ke clipboard: ' + txt);
+  });
+}
+</script>
 
 <?= $this->endSection() ?>

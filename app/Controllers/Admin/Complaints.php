@@ -104,15 +104,20 @@ class Complaints extends BaseController
             ->get()
             ->getResultArray();
 
+        // Fetch suggested Internet Services (WMS/HSI) matching this OPD
+        $internetServiceModel = new \App\Models\InternetServiceModel();
+        $suggestedInternetServices = $internetServiceModel->getSuggestedForComplaint((int) $complaint['opd_id']);
+
         $data = [
-            'title'            => "Detail Tiket {$complaint['ticket_number']} - SILANI POLMAN",
-            'activeMenu'       => 'all_complaints',
-            'complaint'        => $complaint,
-            'reporterPhotos'   => $reporterPhotos,
-            'resolutionPhotos' => $resolutionPhotos,
-            'histories'        => $histories,
-            'waMessages'       => $waMessages,
-            'technicians'      => $this->technicianModel->getActive(),
+            'title'                     => "Detail Tiket {$complaint['ticket_number']} - SILANI POLMAN",
+            'activeMenu'                => 'all_complaints',
+            'complaint'                 => $complaint,
+            'reporterPhotos'            => $reporterPhotos,
+            'resolutionPhotos'          => $resolutionPhotos,
+            'histories'                 => $histories,
+            'waMessages'                => $waMessages,
+            'technicians'               => $this->technicianModel->getActive(),
+            'suggestedInternetServices' => $suggestedInternetServices,
         ];
 
         return view('admin/complaints/detail', $data);

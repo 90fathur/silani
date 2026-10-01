@@ -78,10 +78,11 @@ class WhatsAppNotificationService
     public function getComplaintData(int $complaintId): ?array
     {
         return $this->db->table('complaints')
-            ->select('complaints.*, opds.name as opd_name, problem_categories.name as category_name, technicians.name as technician_name, technicians.phone as technician_phone')
+            ->select('complaints.*, opds.name as opd_name, problem_categories.name as category_name, technicians.name as technician_name, technicians.phone as technician_phone, internet_services.type as internet_type, internet_services.instansi_lokasi as internet_location, internet_services.service_type as internet_service_type, internet_services.nomor_internet, internet_services.nomor_telpon as internet_phone, internet_services.bandwidth as internet_bandwidth, internet_services.sc_number as internet_sc, internet_services.sid as internet_sid, internet_services.sales_order as internet_sales_order, internet_services.status as internet_status, internet_services.notes as internet_notes')
             ->join('opds', 'opds.id = complaints.opd_id', 'left')
             ->join('problem_categories', 'problem_categories.id = complaints.problem_category_id', 'left')
             ->join('technicians', 'technicians.id = complaints.technician_id', 'left')
+            ->join('internet_services', 'internet_services.id = complaints.internet_service_id', 'left')
             ->where('complaints.id', $complaintId)
             ->get()
             ->getRowArray();
@@ -167,6 +168,22 @@ class WhatsAppNotificationService
             'tracking_url'  => $trackingUrl,
         ]);
 
+        $internetInfo = '';
+        if (!empty($c['internet_type'])) {
+            if ($c['internet_type'] === 'WMS') {
+                $internetInfo = "* Titik Jaringan WMS Terdaftar:\n"
+                    . "  • Lokasi: {$c['internet_location']}\n"
+                    . "  • SID: *{$c['internet_sid']}*\n"
+                    . "  • Bandwidth: {$c['internet_bandwidth']}\n\n";
+            } else {
+                $internetInfo = "* Titik Jaringan HSI Terdaftar:\n"
+                    . "  • Instansi: {$c['internet_location']}\n"
+                    . "  • No. Internet: *{$c['nomor_internet']}*\n"
+                    . "  • No. Telpon: {$c['internet_phone']}\n"
+                    . "  • SC: {$c['internet_sc']}\n\n";
+            }
+        }
+
         if (!$message || !str_contains($message, 'Foto Kendala')) {
             $message = "*[ NOTIFIKASI ADUAN MASUK - SILANI POLMAN ]*\n"
                 . "Diskominfo SP Kab. Polewali Mandar\n\n"
@@ -178,6 +195,7 @@ class WhatsAppNotificationService
                 . "* Kontak WhatsApp: *{$c['reporter_phone']}*\n"
                 . "* Kategori Kendala: {$c['category_name']}\n"
                 . "* Waktu Laporan: {$createdAtFormatted}\n\n"
+                . $internetInfo
                 . "* Deskripsi Kendala:\n_{$c['description']}_\n\n"
                 . "* Foto Kendala dari Pelapor:\n"
                 . "{$photosText}\n\n"
