@@ -75,10 +75,27 @@ class SendWhatsAppNotificationJob
             return ['status' => 'NOT_FOUND', 'error' => 'Message not found'];
         }
 
-        $service = new CloudChatService();
-        $response = $service->sendMessage($msg['phone_number'], $msg['message'], [
+        $options = [
             'complaint_id' => $msg['complaint_id'],
-        ]);
+        ];
+
+        // Attach first complaint photo if available and sending to technical group
+        if (!empty($msg['complaint_id'])) {
+            $firstPhoto = $db->table('complaint_photos')
+                ->where('complaint_id', $msg['complaint_id'])
+                ->where('type', 'reporter')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->getRowArray();
+
+            if (!empty($firstPhoto) && !empty($firstPhoto['file_path'])) {
+                $options['media_url'] = base_url($firstPhoto['file_path']);
+                $options['type']      = 'image';
+            }
+        }
+
+        $service = new CloudChatService();
+        $response = $service->sendMessage($msg['phone_number'], $msg['message'], $options);
 
         $now = date('Y-m-d H:i:s');
 

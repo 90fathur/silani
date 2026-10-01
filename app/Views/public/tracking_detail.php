@@ -121,6 +121,22 @@
           <span style="font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 4px;">Uraian Kendala yang Dilaporkan:</span>
           <p style="font-size: 0.88rem; color: var(--slate); line-height: 1.5;"><?= nl2br(esc($complaint['description'])) ?></p>
         </div>
+
+        <?php if (!empty($reporterPhotos)): ?>
+          <div class="full-width" style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border);">
+            <span style="font-size: 0.75rem; color: var(--muted); font-weight: 700; text-transform: uppercase; display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
+              📸 Lampiran Foto Bukti Kendala / Perangkat (<?= count($reporterPhotos) ?> Foto):
+            </span>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px;">
+              <?php foreach ($reporterPhotos as $idx => $p): ?>
+                <a href="<?= base_url($p['file_path']) ?>" target="_blank" rel="noopener noreferrer" style="display: block; border-radius: 8px; overflow: hidden; border: 2px solid #e2e8f0; aspect-ratio: 4/3; position: relative; background: #0f172a; box-shadow: 0 2px 6px rgba(0,0,0,0.08); transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
+                  <img src="<?= base_url($p['file_path']) ?>" alt="Foto Kendala <?= $idx + 1 ?>" style="width: 100%; height: 100%; object-fit: cover;">
+                  <span style="position: absolute; bottom: 4px; left: 4px; background: rgba(15,23,42,0.85); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;">Foto <?= $idx + 1 ?> 🔍</span>
+                </a>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        <?php endif; ?>
       </div>
     </div>
   </div>

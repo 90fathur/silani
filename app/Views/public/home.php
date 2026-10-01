@@ -149,14 +149,14 @@
           </div>
 
           <div class="form-group full-width" style="margin-bottom: 20px;">
-            <div class="photo-upload-container" onclick="document.getElementById('complaint_photos').click();">
+            <input type="file" name="photos[]" id="complaint_photos" multiple accept="image/*" style="display: none;" onchange="handlePhotoSelect(this)">
+            <div class="photo-upload-container" onclick="document.getElementById('complaint_photos').click();" style="cursor: pointer;">
               <div class="upload-icon">📷</div>
-              <p style="font-weight: 700; color:var(--slate); margin-bottom: 2px;">Klik untuk Memilih Foto Perangkat / Kendala</p>
-              <p class="form-hint">Format JPG, PNG, atau WebP. Maksimal 3 foto (Ukuran maks 5MB per file).</p>
-              <input type="file" name="photos[]" id="complaint_photos" multiple accept="image/*" style="display: none;">
+              <p style="font-weight: 700; color:var(--slate); margin-bottom: 2px;">Klik untuk Memilih / Mengambil Foto Perangkat</p>
+              <p class="form-hint">Format JPG, PNG, WebP, HEIC. Maksimal 3 foto (Ukuran maks 10MB per file).</p>
             </div>
             <!-- Live Preview Container -->
-            <div class="photo-preview-grid" id="photo_preview_grid"></div>
+            <div class="photo-preview-grid" id="photo_preview_grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-top: 14px;"></div>
           </div>
 
           <!-- 4. Captcha Matematika Dinamis -->

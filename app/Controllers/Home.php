@@ -168,21 +168,46 @@ class Home extends BaseController
 
         // Handle up to 3 photo uploads safely
         try {
-            $photos = $this->request->getFiles();
-            if (isset($photos['photos'])) {
-                $photoCount = 0;
+            $uploadDir = rtrim(FCPATH, '/\\') . '/uploads/complaints';
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0777, true);
+            }
+            // Fallback if public folder is in ROOTPATH/public
+            if (!is_dir($uploadDir) && is_dir(ROOTPATH . 'public')) {
                 $uploadDir = ROOTPATH . 'public/uploads/complaints';
                 if (!is_dir($uploadDir)) {
-                    mkdir($uploadDir, 0755, true);
+                    @mkdir($uploadDir, 0777, true);
                 }
+            }
+            @chmod($uploadDir, 0777);
 
-                foreach ($photos['photos'] as $file) {
-                    if ($file->isValid() && !$file->hasMoved()) {
+            $photoFiles = $this->request->getFileMultiple('photos');
+            if (empty($photoFiles)) {
+                $allFiles = $this->request->getFiles();
+                $photoFiles = $allFiles['photos'] ?? [];
+            }
+            if ($photoFiles instanceof \CodeIgniter\HTTP\Files\UploadedFile) {
+                $photoFiles = [$photoFiles];
+            }
+
+            $photoCount = 0;
+            if (!empty($photoFiles) && is_array($photoFiles)) {
+                foreach ($photoFiles as $file) {
+                    if ($file instanceof \CodeIgniter\HTTP\Files\UploadedFile && $file->isValid() && !$file->hasMoved()) {
                         if ($photoCount >= 3) break; // Maximum 3 photos allowed
 
-                        $validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-                        if (in_array($file->getMimeType(), $validTypes)) {
-                            $newName = 'REP_' . $ticketNumber . '_' . uniqid() . '.' . $file->getExtension();
+                        $mime       = strtolower((string) $file->getMimeType());
+                        $clientMime = strtolower((string) $file->getClientMimeType());
+                        $ext        = strtolower((string) ($file->guessExtension() ?: $file->getClientExtension()));
+
+                        // Broad acceptance for all standard mobile & desktop photo formats
+                        $isImage = str_starts_with($mime, 'image/') 
+                            || str_starts_with($clientMime, 'image/') 
+                            || in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'bmp']);
+
+                        if ($isImage) {
+                            $safeExt = in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'heic']) ? $ext : 'jpg';
+                            $newName = 'REP_' . $ticketNumber . '_' . uniqid() . '.' . $safeExt;
                             $file->move($uploadDir, $newName);
 
                             $photoModel->insert([
@@ -196,6 +221,8 @@ class Home extends BaseController
                             ]);
                             $photoCount++;
                         }
+                    } elseif ($file instanceof \CodeIgniter\HTTP\Files\UploadedFile && $file->getError() > 0 && $file->getError() !== UPLOAD_ERR_NO_FILE) {
+                        log_message('warning', "Photo upload warning for complaint #{$complaintId}: error code " . $file->getError() . " - " . $file->getErrorString());
                     }
                 }
             }

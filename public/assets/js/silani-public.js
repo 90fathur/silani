@@ -1,64 +1,55 @@
 /**
  * SILANI POLMAN - Public Portal Script
  */
+
+// Global handler for photo selection (supports camera & file pick across all pages)
+window.handlePhotoSelect = function (input) {
+  const container = document.getElementById('photo_preview_container') || document.getElementById('photo_preview_grid');
+  if (!container || !input.files || input.files.length === 0) return;
+  container.innerHTML = '';
+
+  if (input.files.length > 3) {
+    alert('Perhatian: Maksimal 3 foto yang dapat dilampirkan. Hanya 3 foto pertama yang akan diproses.');
+  }
+
+  const files = Array.from(input.files).slice(0, 3);
+  files.forEach((file, index) => {
+    const reader = new FileReader();
+    reader.onload = function (event) {
+      const thumb = document.createElement('div');
+      thumb.className = 'preview-thumb';
+      thumb.style.cssText = 'position:relative; border-radius:10px; overflow:hidden; border:2px solid #3b82f6; aspect-ratio:4/3; background:#0f172a; box-shadow:0 4px 12px rgba(0,0,0,0.12);';
+      const sizeKB = (file.size / 1024).toFixed(0);
+      thumb.innerHTML = `
+        <img src="${event.target.result}" alt="Preview ${index + 1}" style="width:100%; height:100%; object-fit:cover;">
+        <span style="position:absolute; bottom:4px; left:4px; font-size:11px; font-weight:700; color:#fff; background:rgba(15,23,42,0.85); padding:2px 8px; border-radius:6px;">Foto ${index + 1} (${sizeKB} KB)</span>
+        <button type="button" onclick="clearPhotoSelection()" style="position:absolute; top:4px; right:4px; background:#ef4444; color:#fff; border:none; border-radius:999px; width:24px; height:24px; cursor:pointer; font-size:13px; font-weight:800; line-height:1; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.3);" title="Hapus Foto">✕</button>
+      `;
+      container.appendChild(thumb);
+    };
+    reader.readAsDataURL(file);
+  });
+};
+
+window.clearPhotoSelection = function () {
+  const p1 = document.getElementById('photo_input');
+  if (p1) p1.value = '';
+  const p2 = document.getElementById('complaint_photos');
+  if (p2) p2.value = '';
+  const c1 = document.getElementById('photo_preview_container');
+  if (c1) c1.innerHTML = '';
+  const c2 = document.getElementById('photo_preview_grid');
+  if (c2) c2.innerHTML = '';
+};
+
 document.addEventListener('DOMContentLoaded', function () {
   // 1. Multiple Photo Preview (Max 3)
   const photoInput = document.getElementById('complaint_photos');
-  const previewGrid = document.getElementById('photo_preview_grid');
-
-  if (photoInput && previewGrid) {
+  if (photoInput) {
     photoInput.addEventListener('change', function (e) {
-      previewGrid.innerHTML = '';
-      const files = Array.from(e.target.files).slice(0, 3);
-
-      if (e.target.files.length > 3) {
-        alert('Maksimal 3 foto yang dapat dilampirkan. Hanya 3 foto pertama yang akan diproses.');
-      }
-
-      files.forEach((file, index) => {
-        if (!file.type.startsWith('image/')) return;
-
-        const reader = new FileReader();
-        reader.onload = function (event) {
-          const thumb = document.createElement('div');
-          thumb.className = 'preview-thumb';
-          thumb.style.cssText = 'position:relative; border-radius:8px; overflow:hidden; border:1px solid #cbd5e1; aspect-ratio:4/3; background:#1e293b;';
-          thumb.innerHTML = `
-            <img src="${event.target.result}" alt="Preview ${index + 1}" style="width:100%; height:100%; object-fit:cover;">
-            <span style="position:absolute; bottom:4px; left:4px; font-size:10px; font-weight:700; color:#fff; background:rgba(0,0,0,0.7); padding:2px 6px; border-radius:4px;">Foto ${index + 1}</span>
-          `;
-          previewGrid.appendChild(thumb);
-        };
-        reader.readAsDataURL(file);
-      });
+      window.handlePhotoSelect(e.target);
     });
   }
-
-  // Global handler for photo selection (supports camera & file pick)
-  window.handlePhotoSelect = function (input) {
-    const container = document.getElementById('photo_preview_container') || document.getElementById('photo_preview_grid');
-    if (!container || !input.files) return;
-    container.innerHTML = '';
-    const files = Array.from(input.files).slice(0, 3);
-    if (input.files.length > 3) {
-      alert('Maksimal 3 foto yang dapat dilampirkan. Hanya 3 foto pertama yang akan diproses.');
-    }
-    files.forEach((file, index) => {
-      if (!file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = function (event) {
-        const thumb = document.createElement('div');
-        thumb.className = 'preview-thumb';
-        thumb.style.cssText = 'position:relative; border-radius:8px; overflow:hidden; border:1px solid #cbd5e1; aspect-ratio:4/3; background:#1e293b;';
-        thumb.innerHTML = `
-          <img src="${event.target.result}" alt="Preview ${index + 1}" style="width:100%; height:100%; object-fit:cover;">
-          <span style="position:absolute; bottom:4px; left:4px; font-size:10px; font-weight:700; color:#fff; background:rgba(0,0,0,0.7); padding:2px 6px; border-radius:4px;">Foto ${index + 1}</span>
-        `;
-        container.appendChild(thumb);
-      };
-      reader.readAsDataURL(file);
-    });
-  };
 
   // 2. Set default incident date & time to right now (Makassar/WITA)
   const dateInput = document.getElementById('incident_date');

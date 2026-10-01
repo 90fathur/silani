@@ -157,14 +157,15 @@
         <div class="form-group full-width">
           <label class="form-label">Unggah Foto (Kamera HP / File Komputer):</label>
           
-          <div class="upload-area" id="upload_drop_zone" onclick="document.getElementById('photo_input').click()">
+          <input type="file" name="photos[]" id="photo_input" accept="image/*" multiple style="display:none;" onchange="handlePhotoSelect(this)">
+          
+          <div class="upload-area" id="upload_drop_zone" onclick="document.getElementById('photo_input').click()" style="cursor: pointer; border: 2px dashed #93c5fd; border-radius: 12px; padding: 22px 16px; text-align: center; background: #f8fafc; transition: all 0.2s ease;">
             <svg width="36" height="36" fill="none" stroke="#2563eb" viewBox="0 0 24 24" style="margin-bottom:8px;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-            <p style="font-weight: 700; color: #1e293b; margin-bottom: 2px;">Klik atau Geser Foto ke Sini</p>
-            <p style="font-size: 0.8rem; color: #64748b;">Maksimal 3 foto (Format: JPG, PNG, WEBP). Maks 3MB per foto.</p>
-            <input type="file" name="photos[]" id="photo_input" accept="image/jpeg,image/png,image/webp" multiple style="display:none;" onchange="handlePhotoSelect(this)">
+            <p style="font-weight: 700; color: #1e293b; margin-bottom: 4px; font-size: 0.95rem;">📸 Klik untuk Ambil Foto Kamera / Pilih File</p>
+            <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 0;">Maksimal 3 foto (Format: JPG, PNG, WEBP, HEIC dari HP). Maks 10MB per foto.</p>
           </div>
 
-          <div id="photo_preview_container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 12px;"></div>
+          <div id="photo_preview_container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-top: 14px;"></div>
         </div>
 
         <!-- 4. Captcha Keamanan -->
@@ -231,6 +232,71 @@ function copyShareLink() {
     alert('Link berhasil disalin: ' + input.value);
   });
 }
+
+// Live Photo Selection & Thumbnail Preview
+function handlePhotoSelect(input) {
+  const container = document.getElementById('photo_preview_container');
+  if (!container || !input.files || input.files.length === 0) return;
+  container.innerHTML = '';
+
+  if (input.files.length > 3) {
+    alert('Perhatian: Maksimal 3 foto yang dapat dilampirkan. Hanya 3 foto pertama yang akan diproses.');
+  }
+
+  const files = Array.from(input.files).slice(0, 3);
+  files.forEach((file, index) => {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const card = document.createElement('div');
+      card.style.cssText = 'position: relative; border-radius: 10px; overflow: hidden; border: 2px solid #3b82f6; aspect-ratio: 4/3; background: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,0.12);';
+      const sizeKB = (file.size / 1024).toFixed(0);
+      card.innerHTML = `
+        <img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover;" alt="Foto ${index + 1}">
+        <span style="position: absolute; bottom: 4px; left: 4px; background: rgba(15,23,42,0.85); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;">📷 Foto ${index + 1} (${sizeKB} KB)</span>
+        <button type="button" onclick="clearPhotoSelection()" style="position: absolute; top: 4px; right: 4px; background: #ef4444; color: #fff; border: none; border-radius: 999px; width: 24px; height: 24px; cursor: pointer; font-size: 13px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.3);" title="Hapus Semua Foto">✕</button>
+      `;
+      container.appendChild(card);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function clearPhotoSelection() {
+  const input = document.getElementById('photo_input');
+  if (input) input.value = '';
+  const container = document.getElementById('photo_preview_container');
+  if (container) container.innerHTML = '';
+}
+
+// Drag and drop support
+document.addEventListener('DOMContentLoaded', function() {
+  const dropZone = document.getElementById('upload_drop_zone');
+  const input = document.getElementById('photo_input');
+  if (dropZone && input) {
+    ['dragenter', 'dragover'].forEach(name => {
+      dropZone.addEventListener(name, function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.style.background = '#e0f2fe';
+        dropZone.style.borderColor = '#2563eb';
+      });
+    });
+    ['dragleave', 'drop'].forEach(name => {
+      dropZone.addEventListener(name, function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.style.background = '#f8fafc';
+        dropZone.style.borderColor = '#93c5fd';
+      });
+    });
+    dropZone.addEventListener('drop', function(e) {
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        input.files = e.dataTransfer.files;
+        handlePhotoSelect(input);
+      }
+    });
+  }
+});
 </script>
 
 <?= $this->endSection() ?>

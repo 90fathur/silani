@@ -248,9 +248,12 @@ class CloudChatService implements WhatsAppGatewayInterface
             $targetUrl = $rawUrl . '/messages';
         }
 
+        $type     = $options['type'] ?? 'text';
+        $mediaUrl = $options['media_url'] ?? $options['url'] ?? null;
+
         $payload = [
             'channel'     => 'whatsapp',
-            'type'        => 'text',
+            'type'        => $type,
             'to'          => $normalizedPhone,
             'receiver'    => $normalizedPhone,
             'phone'       => $normalizedPhone,
@@ -258,6 +261,12 @@ class CloudChatService implements WhatsAppGatewayInterface
             'content'     => $message,
             'instance_id' => $this->instanceId,
         ];
+
+        if (!empty($mediaUrl)) {
+            $payload['type']      = 'image';
+            $payload['url']       = $mediaUrl;
+            $payload['media_url'] = $mediaUrl;
+        }
 
         $jsonPayload = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
@@ -280,6 +289,23 @@ class CloudChatService implements WhatsAppGatewayInterface
                 $altRes = $this->executeHttp($altUrl, 'POST', $headers, $jsonPayload, 8);
                 if ($altRes['statusCode'] < 400 && $altRes['statusCode'] > 0) {
                     $res = $altRes;
+                    $statusCode = $res['statusCode'];
+                    $body = $res['body'];
+                    $data = $res['data'];
+                }
+            }
+
+            // If sending as image failed (e.g. localhost URL or unreachable image stream),
+            // fallback immediately to standard text message so notification is never lost!
+            if ($statusCode >= 400 && isset($payload['type']) && $payload['type'] === 'image') {
+                log_message('notice', 'Image delivery failed (HTTP ' . $statusCode . '), falling back to text delivery.');
+                $textPayload = $payload;
+                $textPayload['type'] = 'text';
+                unset($textPayload['url'], $textPayload['media_url']);
+                $textJson = json_encode($textPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $fallbackRes = $this->executeHttp($targetUrl, 'POST', $headers, $textJson, 8);
+                if ($fallbackRes['statusCode'] >= 200 && $fallbackRes['statusCode'] < 300) {
+                    $res = $fallbackRes;
                     $statusCode = $res['statusCode'];
                     $body = $res['body'];
                     $data = $res['data'];
