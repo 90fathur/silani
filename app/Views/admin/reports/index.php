@@ -56,10 +56,13 @@
       </button>
     </div>
 
-    <div style="margin-left: auto; align-self: flex-end;">
+    <div style="margin-left: auto; align-self: flex-end; display: flex; gap: 8px;">
       <?php
         $printQuery = http_build_query($filters);
       ?>
+      <a href="<?= site_url('admin/reports/export-excel?' . $printQuery) ?>" class="btn-admin" style="background: #059669; color: #fff; font-weight: 600;">
+        📥 Ekspor Excel (CSV)
+      </a>
       <a href="<?= site_url('admin/reports/print?' . $printQuery) ?>" target="_blank" class="btn-admin btn-admin-success">
         🖨️ Cetak Rekap Resmi (PDF/Print)
       </a>
@@ -135,6 +138,19 @@
                 <td>
                   <div style="font-weight: 600;"><?= esc($c['opd_name']) ?></div>
                   <div style="font-size: 10.5px; color: var(--admin-text-muted);"><?= esc($c['location']) ?></div>
+                  <?php if (!empty($c['internet_type'])): ?>
+                    <div style="margin-top: 4px;">
+                      <?php if ($c['internet_type'] === 'WMS'): ?>
+                        <span style="display: inline-block; padding: 2px 6px; font-size: 9.5px; font-weight: 700; border-radius: 4px; background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe;">
+                          🌐 WMS | SID: <?= esc($c['internet_sid'] ?: '-') ?>
+                        </span>
+                      <?php else: ?>
+                        <span style="display: inline-block; padding: 2px 6px; font-size: 9.5px; font-weight: 700; border-radius: 4px; background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0;">
+                          🌐 HSI | No: <?= esc($c['nomor_internet'] ?: '-') ?>
+                        </span>
+                      <?php endif; ?>
+                    </div>
+                  <?php endif; ?>
                 </td>
                 <td>
                   <div><?= esc($c['reporter_name']) ?></div>

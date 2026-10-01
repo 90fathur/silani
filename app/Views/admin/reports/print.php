@@ -162,6 +162,12 @@
             <td>
               <strong><?= esc($c['opd_name']) ?></strong><br>
               <span style="font-size: 8.5pt; color: #444;">Ruang: <?= esc($c['location']) ?></span>
+              <?php if (!empty($c['internet_type'])): ?>
+                <br>
+                <span style="font-size: 8pt; font-weight: bold; color: <?= $c['internet_type'] === 'WMS' ? '#1e40af' : '#065f46' ?>;">
+                  [<?= esc($c['internet_type']) ?>] <?= $c['internet_type'] === 'WMS' ? 'SID: ' . esc($c['internet_sid'] ?: '-') : 'No: ' . esc($c['nomor_internet'] ?: '-') ?>
+                </span>
+              <?php endif; ?>
             </td>
             <td>
               <?= esc($c['reporter_name']) ?><br>

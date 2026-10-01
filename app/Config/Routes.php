@@ -79,6 +79,7 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
     // Reports
     $routes->get('reports', '\App\Controllers\Admin\Reports::index');
     $routes->get('reports/print', '\App\Controllers\Admin\Reports::printView');
+    $routes->get('reports/export-excel', '\App\Controllers\Admin\Reports::exportExcel');
 
     // Users
     $routes->get('users', '\App\Controllers\Admin\Users::index');

@@ -122,6 +122,27 @@
           <p style="font-size: 0.88rem; color: var(--slate); line-height: 1.5;"><?= nl2br(esc($complaint['description'])) ?></p>
         </div>
 
+        <?php if (!empty($complaint['internet_service_id'])): ?>
+          <div class="full-width" style="background: <?= ($complaint['internet_type'] ?? '') === 'WMS' ? '#eff6ff' : '#f0fdf4' ?>; border: 1px solid <?= ($complaint['internet_type'] ?? '') === 'WMS' ? '#bfdbfe' : '#bbf7d0' ?>; padding: 12px 16px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 1.3rem;">🌐</span>
+              <div>
+                <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: <?= ($complaint['internet_type'] ?? '') === 'WMS' ? '#1d4ed8' : '#15803d' ?>;">
+                  Titik Jaringan Resmi Terverifikasi Diskominfo SP
+                </span>
+                <p style="margin: 0; font-size: 0.88rem; font-weight: 700; color: var(--dark);">
+                  <?= esc($complaint['internet_type'] ?? 'Internet') ?> — <?= esc($complaint['internet_location'] ?? $complaint['opd_name']) ?>
+                </p>
+              </div>
+            </div>
+            <div>
+              <span style="display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; background: <?= ($complaint['internet_type'] ?? '') === 'WMS' ? '#2563eb' : '#16a34a' ?>; color: #fff;">
+                <?= ($complaint['internet_type'] ?? '') === 'WMS' ? 'SID: ' . esc($complaint['internet_sid'] ?: '-') : 'No. Internet: ' . esc($complaint['nomor_internet'] ?: '-') ?>
+              </span>
+            </div>
+          </div>
+        <?php endif; ?>
+
         <?php if (!empty($reporterPhotos)): ?>
           <div class="full-width" style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border);">
             <span style="font-size: 0.75rem; color: var(--muted); font-weight: 700; text-transform: uppercase; display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
