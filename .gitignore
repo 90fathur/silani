@@ -65,8 +65,14 @@ Vagrantfile
 
 # Public uploads & null sessions
 public/null/*
+public/uploads/*
+!public/uploads/.gitkeep
+!public/uploads/complaints/
 public/uploads/complaints/*
 !public/uploads/complaints/.gitkeep
+!public/uploads/resolutions/
+public/uploads/resolutions/*
+!public/uploads/resolutions/.gitkeep
 
 php_errors.log
 

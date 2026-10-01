@@ -318,10 +318,17 @@ class Complaints extends BaseController
 
         // Handle resolution photo upload
         $photoFile = $this->request->getFile('resolution_photo');
-        $uploadDir = ROOTPATH . 'public/uploads/resolutions';
+        $uploadDir = rtrim(FCPATH, '/\\') . '/uploads/resolutions';
         if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
+            @mkdir($uploadDir, 0777, true);
         }
+        if (!is_dir($uploadDir) && is_dir(ROOTPATH . 'public')) {
+            $uploadDir = ROOTPATH . 'public/uploads/resolutions';
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0777, true);
+            }
+        }
+        @chmod($uploadDir, 0777);
 
         $photoName = 'RES_' . $complaint['ticket_number'] . '_' . uniqid() . '.' . $photoFile->getExtension();
         $photoFile->move($uploadDir, $photoName);
