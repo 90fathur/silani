@@ -541,46 +541,87 @@
 
 <!-- Modal 3: Resolve (Mark Selesai) -->
 <div class="admin-modal-backdrop" id="modal_resolve">
-  <div class="admin-modal" style="max-width: 560px;">
+  <div class="admin-modal" style="max-width: 580px;">
     <div class="admin-modal-header" style="background: #f0fdf4;">
-      <div class="admin-modal-title" style="color: #065f46;">✓ Tandai Selesai (Penyelesaian Tiket)</div>
+      <div class="admin-modal-title" style="color: #065f46; display: flex; align-items: center; gap: 6px;">
+        <span>✓ Tandai Selesai (Penyelesaian Tiket)</span>
+      </div>
       <button class="admin-modal-close" onclick="closeModal('modal_resolve')">&times;</button>
     </div>
     <form action="<?= site_url('admin/complaints/resolve/' . $complaint['id']) ?>" method="post" enctype="multipart/form-data">
       <?= csrf_field() ?>
       <div class="admin-modal-body">
-        <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 10px; border-radius: 6px; font-size: 11px; color: #1e40af; margin-bottom: 12px;">
-          Untuk menyelesaikan aduan, seluruh rincian teknis penanganan dan bukti foto wajib diisi lengkap.
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 10px 12px; border-radius: 6px; font-size: 11.5px; color: #1e40af; margin-bottom: 14px; line-height: 1.5;">
+          Tiket akan ditutup dengan status <strong>SELESAI</strong> dan notifikasi rincian penyelesaian otomatis dikirimkan ke WhatsApp pelapor.
         </div>
 
-        <div style="margin-bottom: 10px;">
-          <label style="display:block; font-weight:700; margin-bottom:3px; font-size:11.5px; color: #0f172a;">1. Penyebab Masalah (Root Cause) <span style="color:#ef4444;">*</span></label>
-          <textarea name="root_cause" rows="2" class="filter-input" style="width: 100%;" placeholder="Contoh: Core fiber optic putus di tiang KM 2 akibat pohon tumbang..." required><?= esc($complaint['root_cause'] ?? '') ?></textarea>
-        </div>
-
-        <div style="margin-bottom: 10px;">
-          <label style="display:block; font-weight:700; margin-bottom:3px; font-size:11.5px; color: #0f172a;">2. Tindakan Penanganan yang Dilakukan <span style="color:#ef4444;">*</span></label>
-          <textarea name="action_taken" rows="2" class="filter-input" style="width: 100%;" placeholder="Contoh: Dilakukan splicing ulang kabel FO, penggantian patch cord, dan reboot modem..." required><?= esc($complaint['action_taken'] ?? '') ?></textarea>
-        </div>
-
-        <div style="margin-bottom: 10px;">
-          <label style="display:block; font-weight:700; margin-bottom:3px; font-size:11.5px; color: #0f172a;">3. Solusi Jangka Panjang / Rekomendasi <span style="color:#ef4444;">*</span></label>
-          <textarea name="solution" rows="2" class="filter-input" style="width: 100%;" placeholder="Contoh: Jalur kabel telah dirapikan dan diamankan dengan klem tiang baru..." required><?= esc($complaint['solution'] ?? '') ?></textarea>
-        </div>
-
+        <!-- 1. Tindakan Penanganan (Utama & Wajib) -->
         <div style="margin-bottom: 12px;">
-          <label style="display:block; font-weight:700; margin-bottom:3px; font-size:11.5px; color: #0f172a;">4. Foto Setelah Penanganan (Bukti Selesai) <span style="color:#ef4444;">*</span></label>
-          <input type="file" name="resolution_photo" accept="image/*" class="filter-input" style="width: 100%; padding: 6px;" required>
-          <span style="font-size: 10.5px; color: var(--admin-text-muted);">Format JPG/PNG/WebP, maksimal 5MB.</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <label style="font-weight:700; font-size:12px; color: #0f172a;">
+              Tindakan Penanganan yang Dilakukan <span style="color:#ef4444;">*</span>
+            </label>
+            <span style="font-size: 10.5px; color: var(--admin-text-muted);">Wajib diisi</span>
+          </div>
+
+          <!-- Quick Templates / Chip Pilihan Cepat -->
+          <div style="display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px;">
+            <button type="button" class="btn-admin" style="padding: 2px 8px; font-size: 10.5px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;" onclick="setQuickAction('Konfigurasi SSID / Mode WMS dan password telah berhasil diperbarui. Koneksi Wi-Fi berfungsi normal.')">
+              ⚡ Ganti Mode WMS/Wi-Fi
+            </button>
+            <button type="button" class="btn-admin" style="padding: 2px 8px; font-size: 10.5px; background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;" onclick="setQuickAction('Koneksi kabel LAN/FO telah diperbaiki dan distabilkan. Akses internet kembali normal.')">
+              ⚡ Perbaikan Kabel/Jaringan
+            </button>
+            <button type="button" class="btn-admin" style="padding: 2px 8px; font-size: 10.5px; background: #fef3c7; color: #b45309; border: 1px solid #fde68a;" onclick="setQuickAction('Perangkat modem/router/AP telah direstart dan dikonfigurasi ulang. Jaringan kembali aktif.')">
+              ⚡ Reset/Setting Perangkat
+            </button>
+          </div>
+
+          <textarea id="resolve_action_taken" name="action_taken" rows="2" class="filter-input" style="width: 100%; font-size: 12px;" placeholder="Tuliskan tindakan yang dilakukan, misal: Perubahan mode Wi-Fi WMS ke WPA selesai dan koneksi telah normal..." required><?= esc($complaint['action_taken'] ?? '') ?></textarea>
+        </div>
+
+        <!-- 2. Penyebab Masalah (Opsional) -->
+        <div style="margin-bottom: 12px;">
+          <label style="display:block; font-weight:600; margin-bottom:3px; font-size:11.5px; color: #475569;">
+            Penyebab Masalah (Opsional)
+          </label>
+          <input type="text" name="root_cause" class="filter-input" style="width: 100%; font-size: 12px;" placeholder="Misal: Permintaan perubahan sandi Wi-Fi / core FO putus (Boleh dikosongkan)" value="<?= esc($complaint['root_cause'] ?? '') ?>">
+        </div>
+
+        <!-- 3. Solusi / Catatan Lanjutan (Opsional) -->
+        <div style="margin-bottom: 12px;">
+          <label style="display:block; font-weight:600; margin-bottom:3px; font-size:11.5px; color: #475569;">
+            Solusi / Rekomendasi Tambahan (Opsional)
+          </label>
+          <input type="text" name="solution" class="filter-input" style="width: 100%; font-size: 12px;" placeholder="Misal: Koneksi dipantau berkala / perangkat ditempatkan aman (Boleh dikosongkan)" value="<?= esc($complaint['solution'] ?? '') ?>">
+        </div>
+
+        <!-- 4. Foto Bukti Selesai (Opsional) -->
+        <div style="margin-bottom: 10px;">
+          <label style="display:block; font-weight:600; margin-bottom:3px; font-size:11.5px; color: #475569;">
+            Foto Bukti Penanganan (Opsional - Lampirkan jika ada)
+          </label>
+          <input type="file" name="resolution_photo" accept="image/*" class="filter-input" style="width: 100%; padding: 6px; font-size: 11.5px;">
+          <span style="font-size: 10.5px; color: var(--admin-text-muted);">Jika berupa perbaikan fisik lapangan, lampirkan foto sesudah penanganan (JPG/PNG/WebP maks 5MB).</span>
         </div>
       </div>
       <div class="admin-modal-footer">
         <button type="button" class="btn-admin btn-admin-outline" onclick="closeModal('modal_resolve')">Batal</button>
-        <button type="submit" class="btn-admin btn-admin-success">Simpan Selesai & Kirim WA Pelapor</button>
+        <button type="submit" class="btn-admin btn-admin-success" style="font-weight: 700;">✓ Simpan Selesai & Kirim Notifikasi WA</button>
       </div>
     </form>
   </div>
 </div>
+
+<script>
+function setQuickAction(text) {
+  const el = document.getElementById('resolve_action_taken');
+  if (el) {
+    el.value = text;
+    el.focus();
+  }
+}
+</script>
 
 <!-- Modal 4: Cocokkan Data Internet (WMS / HSI) -->
 <div class="admin-modal-backdrop" id="modal_match_internet">

@@ -312,50 +312,69 @@ class Complaints extends BaseController
         }
 
         $rules = [
-            'root_cause'       => 'required|min_length[5]',
-            'action_taken'     => 'required|min_length[5]',
-            'solution'         => 'required|min_length[5]',
-            'resolution_photo' => 'uploaded[resolution_photo]|max_size[resolution_photo,5120]|is_image[resolution_photo]',
+            'action_taken'     => 'required|min_length[3]',
+            'resolution_photo' => 'permit_empty|max_size[resolution_photo,5120]|is_image[resolution_photo]',
         ];
 
-        if (!$this->validate($rules)) {
+        $messages = [
+            'action_taken' => [
+                'required'   => 'Tindakan penanganan wajib diisi.',
+                'min_length' => 'Tindakan penanganan minimal 3 karakter.',
+            ],
+            'resolution_photo' => [
+                'max_size' => 'Ukuran foto bukti tidak boleh melebihi 5MB.',
+                'is_image' => 'File bukti harus berupa gambar (JPG, PNG, WebP).',
+            ],
+        ];
+
+        if (!$this->validate($rules, $messages)) {
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $rootCause   = trim($this->request->getPost('root_cause'));
         $actionTaken = trim($this->request->getPost('action_taken'));
-        $solution    = trim($this->request->getPost('solution'));
+        $rootCause   = trim($this->request->getPost('root_cause') ?? '');
+        $solution    = trim($this->request->getPost('solution') ?? '');
         $techNotes   = trim($this->request->getPost('technician_notes') ?? '');
         $actorName   = session()->get('user_name') ?? 'Admin';
         $actorRole   = session()->get('user_role') ?? 'Admin';
         $now         = date('Y-m-d H:i:s');
 
-        // Handle resolution photo upload
-        $photoFile = $this->request->getFile('resolution_photo');
-        $uploadDir = rtrim(FCPATH, '/\\') . '/uploads/resolutions';
-        if (!is_dir($uploadDir)) {
-            @mkdir($uploadDir, 0777, true);
+        // Otomatis isi jika dikosongkan agar data tetap rapi
+        if (empty($rootCause)) {
+            $rootCause = 'Permintaan layanan / penanganan teknis operasional';
         }
-        if (!is_dir($uploadDir) && is_dir(ROOTPATH . 'public')) {
-            $uploadDir = ROOTPATH . 'public/uploads/resolutions';
+        if (empty($solution)) {
+            $solution = $actionTaken ?: 'Layanan jaringan internet dan perangkat kembali berfungsi normal.';
+        }
+
+        // Handle resolution photo upload (opsional jika ada foto dokumentasi)
+        $photoFile = $this->request->getFile('resolution_photo');
+        if ($photoFile && $photoFile->isValid() && !$photoFile->hasMoved()) {
+            $uploadDir = rtrim(FCPATH, '/\\') . '/uploads/resolutions';
             if (!is_dir($uploadDir)) {
                 @mkdir($uploadDir, 0777, true);
             }
+            if (!is_dir($uploadDir) && is_dir(ROOTPATH . 'public')) {
+                $uploadDir = ROOTPATH . 'public/uploads/resolutions';
+                if (!is_dir($uploadDir)) {
+                    @mkdir($uploadDir, 0777, true);
+                }
+            }
+            @chmod($uploadDir, 0777);
+
+            $photoName = 'RES_' . $complaint['ticket_number'] . '_' . uniqid() . '.' . $photoFile->getExtension();
+            $photoFile->move($uploadDir, $photoName);
+
+            $this->photoModel->insert([
+                'complaint_id' => $id,
+                'type'         => 'resolution',
+                'file_path'    => 'uploads/resolutions/' . $photoName,
+                'file_name'    => $photoFile->getClientName(),
+                'file_size'    => $photoFile->getSize(),
+                'caption'      => 'Dokumentasi bukti setelah penanganan teknis selesai',
+                'created_at'   => $now,
+            ]);
         }
-        @chmod($uploadDir, 0777);
-
-        $photoName = 'RES_' . $complaint['ticket_number'] . '_' . uniqid() . '.' . $photoFile->getExtension();
-        $photoFile->move($uploadDir, $photoName);
-
-        $this->photoModel->insert([
-            'complaint_id' => $id,
-            'type'         => 'resolution',
-            'file_path'    => 'uploads/resolutions/' . $photoName,
-            'file_name'    => $photoFile->getClientName(),
-            'file_size'    => $photoFile->getSize(),
-            'caption'      => 'Dokumentasi bukti setelah penanganan teknis selesai',
-            'created_at'   => $now,
-        ]);
 
         // Update complaint record
         $this->complaintModel->update($id, [
