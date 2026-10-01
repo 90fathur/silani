@@ -271,6 +271,22 @@ class WhatsAppNotificationService
 
         // Notification to Technician (if phone available)
         if (!empty($c['technician_phone'])) {
+            $internetInfo = '';
+            if (!empty($c['internet_type'])) {
+                if ($c['internet_type'] === 'WMS') {
+                    $internetInfo = "* Titik Jaringan WMS Terdaftar:\n"
+                        . "  • Lokasi: {$c['internet_location']}\n"
+                        . "  • SID: *{$c['internet_sid']}*\n"
+                        . "  • Bandwidth: {$c['internet_bandwidth']}\n\n";
+                } else {
+                    $internetInfo = "* Titik Jaringan HSI Terdaftar:\n"
+                        . "  • Instansi: {$c['internet_location']}\n"
+                        . "  • No. Internet: *{$c['nomor_internet']}*\n"
+                        . "  • No. Telpon: {$c['internet_phone']}\n"
+                        . "  • SC: {$c['internet_sc']}\n\n";
+                }
+            }
+
             $msgTechnician = $this->renderTemplate('assigned_technician', [
                 'ticket_number'  => $c['ticket_number'],
                 'opd'            => $c['opd_name'] ?? 'OPD',
@@ -279,6 +295,9 @@ class WhatsAppNotificationService
                 'phone'          => $c['reporter_phone'],
                 'problem'        => $c['category_name'] ?? 'Gangguan Internet',
                 'description'    => $c['description'],
+                'sid'            => $c['internet_sid'] ?? '-',
+                'nomor_internet' => $c['nomor_internet'] ?? '-',
+                'internet_info'  => $internetInfo,
                 'tracking_url'   => $trackingUrl,
                 'technician_url' => $trackingUrl,
             ]);
@@ -292,6 +311,7 @@ class WhatsAppNotificationService
                     . "* Pelapor: {$c['reporter_name']} ({$c['reporter_phone']})\n"
                     . "* Kendala: " . ($c['category_name'] ?? 'Gangguan Jaringan') . "\n"
                     . "* Keterangan: {$c['description']}\n\n"
+                    . $internetInfo
                     . "----------------------------------------\n"
                     . "* PERINTAH RESPON CEPAT TEKNISI:\n\n"
                     . "1. Mulai Kerjakan di Lokasi:\n"
