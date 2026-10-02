@@ -219,6 +219,23 @@ class WhatsAppNotificationService
             $photosText = '-(Tidak ada foto kendala yang dilampirkan)-';
         }
 
+        $internetInfo = '';
+        $type = strtoupper(trim($c['internet_type'] ?? ''));
+        if (!empty($c['internet_service_id']) || !empty($type) || !empty($c['internet_sid']) || !empty($c['nomor_internet'])) {
+            if ($type === 'WMS' || (!empty($c['internet_sid']) && empty($c['nomor_internet']))) {
+                $internetInfo = "* Titik Jaringan WMS Terdaftar:\n"
+                    . "  • Lokasi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
+                    . "  • SID: *" . ($c['internet_sid'] ?: '-') . "*\n"
+                    . "  • Bandwidth: " . ($c['internet_bandwidth'] ?: '-') . "\n\n";
+            } else {
+                $internetInfo = "* Titik Jaringan HSI Terdaftar:\n"
+                    . "  • Instansi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
+                    . "  • No. Internet: *" . ($c['nomor_internet'] ?: '-') . "*\n"
+                    . "  • No. Telpon: " . ($c['internet_phone'] ?: '-') . "\n"
+                    . "  • SC: " . ($c['internet_sc'] ?: '-') . "\n\n";
+            }
+        }
+
         $message = $this->renderTemplate('new_complaint_group', [
             'ticket_number' => $c['ticket_number'],
             'opd'           => $c['opd_name'] ?? 'OPD Pemkab Polman',
@@ -230,25 +247,24 @@ class WhatsAppNotificationService
             'created_at'    => $createdAtFormatted,
             'photos'        => $photosText,
             'tracking_url'  => $trackingUrl,
+            'internet_info' => $internetInfo,
+            'sid'           => $c['internet_sid'] ?? '-',
+            'nomor_internet'=> $c['nomor_internet'] ?? '-',
         ]);
 
-        $internetInfo = '';
-        if (!empty($c['internet_type'])) {
-            if ($c['internet_type'] === 'WMS') {
-                $internetInfo = "* Titik Jaringan WMS Terdaftar:\n"
-                    . "  • Lokasi: {$c['internet_location']}\n"
-                    . "  • SID: *{$c['internet_sid']}*\n"
-                    . "  • Bandwidth: {$c['internet_bandwidth']}\n\n";
-            } else {
-                $internetInfo = "* Titik Jaringan HSI Terdaftar:\n"
-                    . "  • Instansi: {$c['internet_location']}\n"
-                    . "  • No. Internet: *{$c['nomor_internet']}*\n"
-                    . "  • No. Telpon: {$c['internet_phone']}\n"
-                    . "  • SC: {$c['internet_sc']}\n\n";
+        if ($message) {
+            if (!empty($internetInfo)) {
+                if (str_contains($message, '{{internet_info}}')) {
+                    $message = str_replace('{{internet_info}}', $internetInfo, $message);
+                } elseif (!str_contains($message, 'Titik Jaringan')) {
+                    if (str_contains($message, '* Deskripsi Kendala:')) {
+                        $message = str_replace('* Deskripsi Kendala:', $internetInfo . "* Deskripsi Kendala:", $message);
+                    } else {
+                        $message .= "\n\n" . $internetInfo;
+                    }
+                }
             }
-        }
-
-        if (!$message || !str_contains($message, 'Foto Kendala')) {
+        } else {
             $message = "*[ NOTIFIKASI ADUAN MASUK - SILANI POLMAN ]*\n"
                 . "Diskominfo SP Kab. Polewali Mandar\n\n"
                 . "Telah masuk laporan gangguan internet baru dari OPD:\n\n"
@@ -336,18 +352,19 @@ class WhatsAppNotificationService
         // Notification to Technician (if phone available)
         if (!empty($c['technician_phone'])) {
             $internetInfo = '';
-            if (!empty($c['internet_type'])) {
-                if ($c['internet_type'] === 'WMS') {
+            $type = strtoupper(trim($c['internet_type'] ?? ''));
+            if (!empty($c['internet_service_id']) || !empty($type) || !empty($c['internet_sid']) || !empty($c['nomor_internet'])) {
+                if ($type === 'WMS' || (!empty($c['internet_sid']) && empty($c['nomor_internet']))) {
                     $internetInfo = "* Titik Jaringan WMS Terdaftar:\n"
-                        . "  • Lokasi: {$c['internet_location']}\n"
-                        . "  • SID: *{$c['internet_sid']}*\n"
-                        . "  • Bandwidth: {$c['internet_bandwidth']}\n\n";
+                        . "  • Lokasi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
+                        . "  • SID: *" . ($c['internet_sid'] ?: '-') . "*\n"
+                        . "  • Bandwidth: " . ($c['internet_bandwidth'] ?: '-') . "\n\n";
                 } else {
                     $internetInfo = "* Titik Jaringan HSI Terdaftar:\n"
-                        . "  • Instansi: {$c['internet_location']}\n"
-                        . "  • No. Internet: *{$c['nomor_internet']}*\n"
-                        . "  • No. Telpon: {$c['internet_phone']}\n"
-                        . "  • SC: {$c['internet_sc']}\n\n";
+                        . "  • Instansi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
+                        . "  • No. Internet: *" . ($c['nomor_internet'] ?: '-') . "*\n"
+                        . "  • No. Telpon: " . ($c['internet_phone'] ?: '-') . "\n"
+                        . "  • SC: " . ($c['internet_sc'] ?: '-') . "\n\n";
                 }
             }
 
@@ -366,7 +383,19 @@ class WhatsAppNotificationService
                 'technician_url' => $trackingUrl,
             ]);
 
-            if (!$msgTechnician) {
+            if ($msgTechnician) {
+                if (!empty($internetInfo)) {
+                    if (str_contains($msgTechnician, '{{internet_info}}')) {
+                        $msgTechnician = str_replace('{{internet_info}}', $internetInfo, $msgTechnician);
+                    } elseif (!str_contains($msgTechnician, 'Titik Jaringan')) {
+                        if (str_contains($msgTechnician, '----------------------------------------')) {
+                            $msgTechnician = preg_replace('/----------------------------------------/', $internetInfo . "----------------------------------------", $msgTechnician, 1);
+                        } else {
+                            $msgTechnician .= "\n\n" . $internetInfo;
+                        }
+                    }
+                }
+            } else {
                 $msgTechnician = "*[ PENUGASAN PENANGANAN GANGGUAN INTERNET ]*\n"
                     . "Diskominfo SP Kab. Polewali Mandar\n\n"
                     . "* No. Tiket: *{$c['ticket_number']}*\n"
