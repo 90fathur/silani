@@ -137,7 +137,7 @@
             </div>
             <div>
               <span style="display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; background: <?= ($complaint['internet_type'] ?? '') === 'WMS' ? '#2563eb' : '#16a34a' ?>; color: #fff;">
-                <?= ($complaint['internet_type'] ?? '') === 'WMS' ? 'SID: ' . esc($complaint['internet_sid'] ?: '-') : 'No. Internet: ' . esc($complaint['nomor_internet'] ?: '-') ?>
+                <?= ($complaint['internet_type'] ?? '') === 'WMS' ? 'SID: ' . esc(!empty($complaint['internet_sid']) ? $complaint['internet_sid'] : '-') : 'No. Internet: ' . esc(!empty($complaint['nomor_internet']) ? $complaint['nomor_internet'] : '-') ?>
               </span>
             </div>
           </div>

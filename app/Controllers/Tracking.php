@@ -50,13 +50,13 @@ class Tracking extends BaseController
     /**
      * View tracking detail page with secure token
      */
-    public function detail(string $token): string
+    public function detail(string $token)
     {
         $complaintModel = new ComplaintModel();
         $complaint = $complaintModel->findByToken($token);
 
         if (!$complaint) {
-            throw PageNotFoundException::forPageNotFound("Tiket aduan tidak ditemukan atau tautan pelacakan tidak valid.");
+            return redirect()->to(site_url('tracking'))->with('error', 'Tiket aduan tidak ditemukan atau tautan pelacakan tidak valid. Silakan masukkan nomor tiket & nomor WhatsApp Anda pada form pencarian di bawah.');
         }
 
         $photoModel   = new ComplaintPhotoModel();
