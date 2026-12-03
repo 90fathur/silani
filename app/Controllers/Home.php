@@ -21,7 +21,7 @@ class Home extends BaseController
 
         $data = [
             'title'         => 'SILANI POLMAN - Sistem Layanan Aduan Internet OPD Kab. Polewali Mandar',
-            'opds'          => $opdModel->getActive(),
+            'opds'          => $opdModel->getActiveForComplaint(),
             'categories'    => $catModel->getActive(),
             'captcha'       => $captcha['question'],
             'captcha_token' => $captcha['token'],
@@ -43,7 +43,7 @@ class Home extends BaseController
 
         $data = [
             'title'         => 'Formulir Aduan Gangguan Internet OPD - SILANI POLMAN',
-            'opds'          => $opdModel->getActive(),
+            'opds'          => $opdModel->getActiveForComplaint(),
             'categories'    => $catModel->getActive(),
             'captcha'       => $captcha['question'],
             'captcha_token' => $captcha['token'],
