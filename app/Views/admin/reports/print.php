@@ -118,7 +118,7 @@
 
   <!-- Kop Surat Resmi -->
   <div class="kop-surat">
-    <img src="<?= base_url('assets/img/logo-polman.svg') ?>" alt="Logo Polman" class="kop-logo">
+    <img src="<?= base_url('assets/img/logo-polman.png') ?>" alt="Logo Polman" class="kop-logo">
     <div class="kop-text">
       <h2>PEMERINTAH KABUPATEN POLEWALI MANDAR</h2>
       <h1>DINAS KOMUNIKASI, INFORMATIKA, STATISTIK DAN PERSANDIAN</h1>

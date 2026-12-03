@@ -7,7 +7,7 @@
   <!-- Dedicated Link Header & Branding -->
   <div style="text-align: center; max-width: 820px; margin: 0 auto 28px;">
     <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.2); padding: 5px 14px; border-radius: 999px; margin-bottom: 14px;">
-      <img src="<?= base_url('assets/img/logo-polman.svg') ?>" alt="Logo Polman" style="width: 18px; height: 18px;">
+      <img src="<?= base_url('assets/img/logo-polman.png') ?>" alt="Logo Polman" style="width: 18px; height: 18px;">
       <span style="font-size: 0.8rem; font-weight: 700; color: #1e40af; letter-spacing: 0.04em; text-transform: uppercase;">
         Pemerintah Kabupaten Polewali Mandar
       </span>

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= esc($title ?? 'SILANI POLMAN - Layanan Aduan Internet OPD Kab. Polewali Mandar') ?></title>
   <meta name="description" content="Sistem Layanan Aduan Internet OPD Kabupaten Polewali Mandar (SILANI POLMAN). Layanan pengaduan trouble ticket jaringan fiber optic, internet putus, wifi kantor, dan helpdesk TIK Diskominfo SP.">
-  <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/img/logo-polman.svg') ?>">
+  <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo-polman.png') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/silani-public.css') ?>?v=<?= file_exists(FCPATH . 'assets/css/silani-public.css') ? filemtime(FCPATH . 'assets/css/silani-public.css') : '2.2' ?>">
 </head>
 <body>
@@ -14,7 +14,7 @@
   <header class="silani-navbar">
     <div class="container nav-inner">
       <a href="<?= site_url() ?>" class="brand-wrapper">
-        <img src="<?= base_url('assets/img/logo-polman.svg') ?>" alt="Logo Polman" class="brand-logo">
+        <img src="<?= base_url('assets/img/logo-polman.png') ?>" alt="Logo Polman" class="brand-logo">
         <div class="brand-text">
           <h1>SILANI POLMAN</h1>
           <span>Layanan Aduan Internet OPD</span>
@@ -95,7 +95,7 @@
     <div class="container footer-inner">
       <div>
         <div style="display:flex; align-items:center; gap:10px; margin-bottom: 8px;">
-          <img src="<?= base_url('assets/img/logo-polman.svg') ?>" alt="Logo Polman" style="width:28px; height:28px;">
+          <img src="<?= base_url('assets/img/logo-polman.png') ?>" alt="Logo Polman" style="width:28px; height:28px;">
           <strong style="color:#fff; font-size:1rem;">SILANI POLMAN</strong>
         </div>
         <p style="font-size: 0.82rem; max-width: 480px; line-height: 1.5;">

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><?= esc($title ?? 'Admin Panel - SILANI POLMAN') ?></title>
-  <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/img/logo-polman.svg') ?>">
+  <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo-polman.png') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/silani-admin.css') ?>?v=<?= file_exists(FCPATH . 'assets/css/silani-admin.css') ? filemtime(FCPATH . 'assets/css/silani-admin.css') : '2.2' ?>">
   <!-- Chart.js for Admin Analytics -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -18,7 +18,7 @@
     <!-- Sidebar -->
     <aside class="admin-sidebar">
       <div class="sidebar-header">
-        <img src="<?= base_url('assets/img/logo-polman.svg') ?>" alt="Logo Polman" class="sidebar-logo">
+        <img src="<?= base_url('assets/img/logo-polman.png') ?>" alt="Logo Polman" class="sidebar-logo">
         <div>
           <div class="sidebar-brand-name">SILANI POLMAN</div>
           <div class="sidebar-brand-sub">DISKOMINFO SP</div>

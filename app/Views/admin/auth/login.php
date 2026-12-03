@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login Admin - SILANI POLMAN</title>
-  <link rel="icon" type="image/svg+xml" href="<?= base_url('assets/img/logo-polman.svg') ?>">
+  <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo-polman.png') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/silani-admin.css') ?>">
   <style>
     body {
@@ -47,7 +47,7 @@
 
   <div class="login-card">
     <div style="text-align: center; margin-bottom: 24px;">
-      <img src="<?= base_url('assets/img/logo-polman.svg') ?>" alt="Logo Polman" style="width: 58px; height: 58px; margin-bottom: 8px;">
+      <img src="<?= base_url('assets/img/logo-polman.png') ?>" alt="Logo Polman" style="width: 58px; height: 58px; margin-bottom: 8px;">
       <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; letter-spacing: -0.3px;">SILANI POLMAN</h2>
       <p style="font-size: 11.5px; color: #64748b; font-weight: 500;">
         Admin Panel - Diskominfo SP Kab. Polewali Mandar
