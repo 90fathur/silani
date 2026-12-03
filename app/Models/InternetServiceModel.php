@@ -14,6 +14,7 @@ class InternetServiceModel extends Model
     protected $protectFields    = true;
     protected $allowedFields    = [
         'type',
+        'provider',
         'opd_id',
         'instansi_lokasi',
         'service_type',
@@ -36,13 +37,22 @@ class InternetServiceModel extends Model
     /**
      * Get services with OPD information
      */
-    public function getWithOpd(?string $type = null, ?string $keyword = null, ?int $opdId = null, int $limit = 0, int $offset = 0)
+    public function getWithOpd(?string $type = null, ?string $keyword = null, ?int $opdId = null, int $limit = 0, int $offset = 0, ?string $provider = null)
     {
         $builder = $this->select('internet_services.*, opds.name as opd_name, opds.code as opd_code')
             ->join('opds', 'opds.id = internet_services.opd_id', 'left');
 
-        if (!empty($type) && in_array(strtoupper($type), ['HSI', 'WMS'])) {
-            $builder->where('internet_services.type', strtoupper($type));
+        if (!empty($type)) {
+            $upperType = strtoupper($type);
+            if ($upperType === 'OTHER') {
+                $builder->whereNotIn('internet_services.type', ['HSI', 'WMS']);
+            } elseif ($upperType !== 'ALL') {
+                $builder->where('internet_services.type', $upperType);
+            }
+        }
+
+        if (!empty($provider)) {
+            $builder->where('internet_services.provider', $provider);
         }
 
         if (!empty($opdId)) {
@@ -51,7 +61,10 @@ class InternetServiceModel extends Model
 
         if (!empty($keyword)) {
             $builder->groupStart()
-                ->like('internet_services.instansi_lokasi', $keyword)
+                ->like('internet_services.provider', $keyword)
+                ->orLike('internet_services.type', $keyword)
+                ->orLike('internet_services.instansi_lokasi', $keyword)
+                ->orLike('internet_services.service_type', $keyword)
                 ->orLike('internet_services.nomor_internet', $keyword)
                 ->orLike('internet_services.nomor_telpon', $keyword)
                 ->orLike('internet_services.sid', $keyword)
@@ -73,33 +86,57 @@ class InternetServiceModel extends Model
     }
 
     /**
+     * Get distinct ISP/provider names ordered alphabetically
+     */
+    public function getProviders(): array
+    {
+        $rows = $this->db->table($this->table)
+            ->select('provider')
+            ->where('provider IS NOT NULL', null, false)
+            ->where('provider !=', '')
+            ->groupBy('provider')
+            ->orderBy('provider', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return array_values(array_filter(array_column($rows, 'provider')));
+    }
+
+    /**
      * Get summary counts and statistics
      */
     public function getStats(): array
     {
         $db = $this->db;
-        $totalAll = $db->table($this->table)->countAllResults();
-        $totalHsi = $db->table($this->table)->where('type', 'HSI')->countAllResults();
-        $totalWms = $db->table($this->table)->where('type', 'WMS')->countAllResults();
+        $totalAll   = $db->table($this->table)->countAllResults();
+        $totalHsi   = $db->table($this->table)->where('type', 'HSI')->countAllResults();
+        $totalWms   = $db->table($this->table)->where('type', 'WMS')->countAllResults();
+        $totalOther = $db->table($this->table)->whereNotIn('type', ['HSI', 'WMS'])->countAllResults();
 
         return [
-            'total_all' => $totalAll,
-            'total_hsi' => $totalHsi,
-            'total_wms' => $totalWms,
+            'total_all'   => $totalAll,
+            'total_hsi'   => $totalHsi,
+            'total_wms'   => $totalWms,
+            'total_other' => $totalOther,
         ];
     }
 
     /**
-     * Get suggested lines for a complaint based on its OPD and/or text
+     * Get suggested active lines for a complaint based on its OPD and/or text
      */
     public function getSuggestedForComplaint(int $opdId, ?string $searchQuery = null): array
     {
         $builder = $this->select('internet_services.*, opds.name as opd_name, opds.code as opd_code')
-            ->join('opds', 'opds.id = internet_services.opd_id', 'left');
+            ->join('opds', 'opds.id = internet_services.opd_id', 'left')
+            ->groupStart()
+                ->where('internet_services.status IS NULL', null, false)
+                ->orWhereNotIn('internet_services.status', ['INACTIVE', 'NONAKTIF', 'TERMINATED', 'DISCONNECTED'])
+            ->groupEnd();
 
         if (!empty($searchQuery)) {
             $builder->groupStart()
-                ->like('internet_services.instansi_lokasi', $searchQuery)
+                ->like('internet_services.provider', $searchQuery)
+                ->orLike('internet_services.instansi_lokasi', $searchQuery)
                 ->orLike('internet_services.nomor_internet', $searchQuery)
                 ->orLike('internet_services.sid', $searchQuery)
                 ->orLike('internet_services.nomor_telpon', $searchQuery)
@@ -109,7 +146,8 @@ class InternetServiceModel extends Model
             $builder->where('internet_services.opd_id', $opdId);
         }
 
-        return $builder->orderBy('internet_services.type', 'ASC')
+        return $builder->orderBy('internet_services.provider', 'ASC')
+            ->orderBy('internet_services.type', 'ASC')
             ->orderBy('internet_services.instansi_lokasi', 'ASC')
             ->limit(50)
             ->get()

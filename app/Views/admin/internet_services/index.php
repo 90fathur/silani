@@ -12,7 +12,7 @@
       Data Jaringan Internet Instansi
     </h1>
     <p style="color: #64748b; font-size: 0.9rem; margin: 0;">
-      Database Layanan Internet Resmi Telkom (WMS & HSI IndiHome) untuk pencocokan gangguan teknisi di Pemkab Polewali Mandar.
+      Database Layanan Internet Multi-ISP (Telkom WMS/HSI &amp; ISP Baru) untuk pencocokan gangguan teknisi di Pemkab Polewali Mandar.
     </p>
   </div>
   <div style="display: flex; gap: 10px;">
@@ -79,8 +79,9 @@
   <div style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; background: #fafafa;">
     
     <!-- Tab Pills -->
-    <div style="display: flex; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 10px;">
-      <a href="<?= base_url('admin/internet-services?tab=wms' . ($keyword ? '&q=' . urlencode($keyword) : '') . ($selectedOpd ? '&opd_id=' . $selectedOpd : '')) ?>" 
+    <div style="display: flex; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 10px; flex-wrap: wrap;">
+      <?php $filterQuery = ($keyword ? '&q=' . urlencode($keyword) : '') . ($selectedOpd ? '&opd_id=' . $selectedOpd : '') . (!empty($selectedProvider) ? '&provider=' . urlencode($selectedProvider) : ''); ?>
+      <a href="<?= base_url('admin/internet-services?tab=wms' . $filterQuery) ?>" 
          style="text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; transition: all 0.2s; <?= $currentTab === 'wms' ? 'background: #2563eb; color: #fff; box-shadow: 0 2px 4px rgba(37,99,235,0.25);' : 'color: #64748b;' ?>">
         📶 WMS (Sheet 2)
         <span style="font-size: 11px; padding: 1px 7px; border-radius: 99px; <?= $currentTab === 'wms' ? 'background: rgba(255,255,255,0.25); color: #fff;' : 'background: #e2e8f0; color: #475569;' ?>">
@@ -88,7 +89,7 @@
         </span>
       </a>
 
-      <a href="<?= base_url('admin/internet-services?tab=hsi' . ($keyword ? '&q=' . urlencode($keyword) : '') . ($selectedOpd ? '&opd_id=' . $selectedOpd : '')) ?>" 
+      <a href="<?= base_url('admin/internet-services?tab=hsi' . $filterQuery) ?>" 
          style="text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; transition: all 0.2s; <?= $currentTab === 'hsi' ? 'background: #10b981; color: #fff; box-shadow: 0 2px 4px rgba(16,185,129,0.25);' : 'color: #64748b;' ?>">
         🌐 HSI / IndiHome (Sheet 1)
         <span style="font-size: 11px; padding: 1px 7px; border-radius: 99px; <?= $currentTab === 'hsi' ? 'background: rgba(255,255,255,0.25); color: #fff;' : 'background: #e2e8f0; color: #475569;' ?>">
@@ -96,7 +97,15 @@
         </span>
       </a>
 
-      <a href="<?= base_url('admin/internet-services?tab=all' . ($keyword ? '&q=' . urlencode($keyword) : '') . ($selectedOpd ? '&opd_id=' . $selectedOpd : '')) ?>" 
+      <a href="<?= base_url('admin/internet-services?tab=other' . $filterQuery) ?>" 
+         style="text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; transition: all 0.2s; <?= $currentTab === 'other' ? 'background: #7c3aed; color: #fff; box-shadow: 0 2px 4px rgba(124,58,237,0.25);' : 'color: #64748b;' ?>">
+        🛰️ ISP / Layanan Lain
+        <span style="font-size: 11px; padding: 1px 7px; border-radius: 99px; <?= $currentTab === 'other' ? 'background: rgba(255,255,255,0.25); color: #fff;' : 'background: #e2e8f0; color: #475569;' ?>">
+          <?= $stats['total_other'] ?? 0 ?>
+        </span>
+      </a>
+
+      <a href="<?= base_url('admin/internet-services?tab=all' . $filterQuery) ?>" 
          style="text-decoration: none; padding: 8px 18px; border-radius: 8px; font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; transition: all 0.2s; <?= $currentTab === 'all' ? 'background: #0f172a; color: #fff; box-shadow: 0 2px 4px rgba(15,23,42,0.25);' : 'color: #64748b;' ?>">
         Semua Data
         <span style="font-size: 11px; padding: 1px 7px; border-radius: 99px; <?= $currentTab === 'all' ? 'background: rgba(255,255,255,0.25); color: #fff;' : 'background: #e2e8f0; color: #475569;' ?>">
@@ -108,6 +117,16 @@
     <!-- Filter & Search Form -->
     <form method="get" action="<?= base_url('admin/internet-services') ?>" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
       <input type="hidden" name="tab" value="<?= esc($currentTab) ?>">
+
+      <!-- Filter ISP / Provider -->
+      <select name="provider" onchange="this.form.submit()" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem; background: #fff; color: #334155; min-width: 140px;">
+        <option value="">-- Semua ISP --</option>
+        <?php foreach ($providers ?? [] as $prov): ?>
+          <option value="<?= esc($prov) ?>" <?= ($selectedProvider ?? '') === $prov ? 'selected' : '' ?>>
+            <?= esc($prov) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
 
       <!-- Filter OPD -->
       <select name="opd_id" onchange="this.form.submit()" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem; background: #fff; color: #334155; min-width: 180px; max-width: 240px;">
@@ -130,7 +149,7 @@
         Cari
       </button>
 
-      <?php if ($keyword || $selectedOpd): ?>
+      <?php if ($keyword || $selectedOpd || !empty($selectedProvider)): ?>
         <a href="<?= base_url('admin/internet-services?tab=' . $currentTab) ?>" style="font-size: 0.85rem; color: #ef4444; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
           ✕ Reset
         </a>
@@ -144,21 +163,21 @@
       <thead>
         <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; color: #475569; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em;">
           <th style="padding: 12px 16px; width: 50px;">No</th>
-          <?php if ($currentTab === 'all'): ?>
-            <th style="padding: 12px 16px; width: 80px;">Tipe</th>
+          <?php if ($currentTab === 'all' || $currentTab === 'other'): ?>
+            <th style="padding: 12px 16px; width: 110px;">ISP &amp; Tipe</th>
           <?php endif; ?>
           <th style="padding: 12px 16px;">Instansi / Lokasi Instalasi</th>
           <th style="padding: 12px 16px;">OPD Pemkab Terpetakan</th>
-          <?php if ($currentTab === 'wms' || $currentTab === 'all'): ?>
+          <?php if ($currentTab === 'wms' || $currentTab === 'other' || $currentTab === 'all'): ?>
             <th style="padding: 12px 16px;">SID & Sales Order</th>
           <?php endif; ?>
-          <?php if ($currentTab === 'hsi' || $currentTab === 'all'): ?>
+          <?php if ($currentTab === 'hsi' || $currentTab === 'other' || $currentTab === 'all'): ?>
             <th style="padding: 12px 16px;">Nomor Internet & Telpon</th>
             <th style="padding: 12px 16px;">SC (Service Code)</th>
           <?php endif; ?>
           <th style="padding: 12px 16px; width: 100px;">Bandwidth</th>
           <th style="padding: 12px 16px; width: 100px;">Status</th>
-          <?php if ($currentTab === 'hsi' || $currentTab === 'all'): ?>
+          <?php if ($currentTab === 'hsi' || $currentTab === 'other' || $currentTab === 'all'): ?>
             <th style="padding: 12px 16px;">Keterangan / ODP</th>
           <?php endif; ?>
           <th style="padding: 12px 16px; width: 90px; text-align: center;">Aksi</th>
@@ -177,13 +196,14 @@
             <tr style="border-bottom: 1px solid #f1f5f9; transition: background 0.1s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">
               <td style="padding: 12px 16px; color: #94a3b8; font-weight: 600;"><?= $idx + 1 ?></td>
 
-              <?php if ($currentTab === 'all'): ?>
+              <?php if ($currentTab === 'all' || $currentTab === 'other'): ?>
                 <td style="padding: 12px 16px;">
-                  <?php if ($s['type'] === 'WMS'): ?>
-                    <span style="background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px;">WMS</span>
-                  <?php else: ?>
-                    <span style="background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px;">HSI</span>
-                  <?php endif; ?>
+                  <?php
+                    $provName = $s['provider'] ?? 'Telkom';
+                    $typeBadgeBg = $s['type'] === 'WMS' ? '#dbeafe; color: #1e40af;' : ($s['type'] === 'HSI' ? '#dcfce7; color: #15803d;' : '#ede9fe; color: #6d28d9;');
+                  ?>
+                  <div style="font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 3px;"><?= esc($provName) ?></div>
+                  <span style="background: <?= $typeBadgeBg ?> font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px;"><?= esc($s['type']) ?></span>
                 </td>
               <?php endif; ?>
 
@@ -193,7 +213,7 @@
                   <?= esc($s['instansi_lokasi']) ?>
                 </div>
                 <div style="font-size: 0.78rem; color: #64748b;">
-                  <?= esc($s['service_type']) ?>
+                  <?= esc($s['provider'] ?? 'Telkom') ?> • <?= esc($s['service_type']) ?>
                 </div>
               </td>
 
@@ -214,7 +234,7 @@
               </td>
 
               <!-- WMS SID & Sales Order -->
-              <?php if ($currentTab === 'wms' || $currentTab === 'all'): ?>
+              <?php if ($currentTab === 'wms' || $currentTab === 'other' || $currentTab === 'all'): ?>
                 <td style="padding: 12px 16px;">
                   <?php if (!empty($s['sid'])): ?>
                     <div style="display: flex; align-items: center; gap: 6px; font-family: monospace; font-weight: 700; color: #1e40af;">
@@ -234,7 +254,7 @@
               <?php endif; ?>
 
               <!-- HSI Internet & Phone -->
-              <?php if ($currentTab === 'hsi' || $currentTab === 'all'): ?>
+              <?php if ($currentTab === 'hsi' || $currentTab === 'other' || $currentTab === 'all'): ?>
                 <td style="padding: 12px 16px;">
                   <?php if (!empty($s['nomor_internet'])): ?>
                     <div style="display: flex; align-items: center; gap: 6px; font-family: monospace; font-weight: 700; color: #0f172a;">
@@ -283,7 +303,7 @@
               </td>
 
               <!-- Notes / ODP -->
-              <?php if ($currentTab === 'hsi' || $currentTab === 'all'): ?>
+              <?php if ($currentTab === 'hsi' || $currentTab === 'other' || $currentTab === 'all'): ?>
                 <td style="padding: 12px 16px; font-size: 0.8rem; color: #475569; max-width: 200px;">
                   <?php if (!empty($s['notes'])): ?>
                     <span style="background: #fffbeb; border: 1px solid #fef3c7; padding: 2px 6px; border-radius: 4px; display: inline-block;">
@@ -340,24 +360,44 @@
       <?= csrf_field() ?>
       <input type="hidden" name="id" id="form_id">
 
-      <!-- Tipe Layanan -->
+      <!-- Provider / ISP & Tipe Layanan -->
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div>
+          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 4px;">Provider / ISP *</label>
+          <input type="text" name="provider" id="form_provider" list="provider_list" required placeholder="Contoh: Telkom, Iconnet, Biznet, Starlink" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem;">
+          <datalist id="provider_list">
+            <?php
+              $defaultProviders = ['Telkom', 'Iconnet', 'Biznet', 'MyRepublic', 'Starlink', 'Lintasarta', 'Indosat', 'XL'];
+              $allProviderOptions = array_unique(array_merge($defaultProviders, $providers ?? []));
+              foreach ($allProviderOptions as $pOpt):
+            ?>
+              <option value="<?= esc($pOpt) ?>">
+            <?php endforeach; ?>
+          </datalist>
+        </div>
         <div>
           <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 4px;">Tipe Layanan *</label>
           <select name="type" id="form_type" onchange="toggleFormFields(this.value)" required style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; background: #fff;">
             <option value="WMS">WMS (Wifi Managed Service)</option>
             <option value="HSI">HSI (IndiHome 2P / Internet Kabel)</option>
+            <option value="FIBER">FIBER (Fiber Optik ISP Baru)</option>
+            <option value="DEDICATED">DEDICATED (Dedicated / Corporate)</option>
+            <option value="BROADBAND">BROADBAND (Broadband / Bisnis)</option>
+            <option value="WIRELESS">WIRELESS (Wireless / Satelit)</option>
+            <option value="LAINNYA">LAINNYA</option>
           </select>
         </div>
-        <div>
-          <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 4px;">OPD Pemkab Terkait</label>
-          <select name="opd_id" id="form_opd_id" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; background: #fff;">
-            <option value="">-- Pilih OPD --</option>
-            <?php foreach ($opds as $opd): ?>
-              <option value="<?= $opd['id'] ?>"><?= esc($opd['name']) ?></option>
-            <?php endforeach; ?>
-          </select>
-        </div>
+      </div>
+
+      <!-- OPD Pemkab Terkait -->
+      <div>
+        <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 4px;">OPD Pemkab Terkait</label>
+        <select name="opd_id" id="form_opd_id" style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.88rem; background: #fff;">
+          <option value="">-- Pilih OPD --</option>
+          <?php foreach ($opds as $opd): ?>
+            <option value="<?= $opd['id'] ?>"><?= esc($opd['name']) ?></option>
+          <?php endforeach; ?>
+        </select>
       </div>
 
       <!-- Instansi / Lokasi Instalasi -->
@@ -438,26 +478,31 @@ function toggleFormFields(type) {
   if (type === 'HSI') {
     wmsFields.style.display = 'none';
     hsiFields.style.display = 'grid';
-  } else {
+  } else if (type === 'WMS') {
     wmsFields.style.display = 'grid';
     hsiFields.style.display = 'none';
+  } else {
+    // ISP baru / tipe lain: tampilkan keduanya agar fleksibel (SID maupun ID Pelanggan)
+    wmsFields.style.display = 'grid';
+    hsiFields.style.display = 'grid';
   }
 }
 
 function openAddModal() {
   document.getElementById('modalTitle').innerText = 'Tambah Titik Layanan Internet';
   document.getElementById('form_id').value = '';
-  document.getElementById('form_type').value = '<?= $currentTab === "hsi" ? "HSI" : "WMS" ?>';
+  document.getElementById('form_provider').value = '<?= $currentTab === "other" ? ($selectedProvider ?: "") : "Telkom" ?>';
+  document.getElementById('form_type').value = '<?= $currentTab === "hsi" ? "HSI" : ($currentTab === "other" ? "FIBER" : "WMS") ?>';
   document.getElementById('form_instansi_lokasi').value = '';
   document.getElementById('form_opd_id').value = '<?= $selectedOpd ?: "" ?>';
-  document.getElementById('form_service_type').value = '<?= $currentTab === "hsi" ? "INDIHOME 2P" : "Renewal Agreement" ?>';
+  document.getElementById('form_service_type').value = '<?= $currentTab === "hsi" ? "INDIHOME 2P" : ($currentTab === "other" ? "" : "Renewal Agreement") ?>';
   document.getElementById('form_bandwidth').value = '20 Mbps';
   document.getElementById('form_sid').value = '';
   document.getElementById('form_sales_order').value = '';
   document.getElementById('form_nomor_internet').value = '';
   document.getElementById('form_nomor_telpon').value = '';
   document.getElementById('form_sc_number').value = '';
-  document.getElementById('form_status').value = '<?= $currentTab === "hsi" ? "COMPLETED" : "BILL COMP" ?>';
+  document.getElementById('form_status').value = '<?= $currentTab === "hsi" ? "COMPLETED" : ($currentTab === "other" ? "ACTIVE" : "BILL COMP") ?>';
   document.getElementById('form_notes').value = '';
   
   toggleFormFields(document.getElementById('form_type').value);
@@ -467,7 +512,13 @@ function openAddModal() {
 function openEditModal(data) {
   document.getElementById('modalTitle').innerText = 'Ubah Titik Layanan: ' + data.instansi_lokasi;
   document.getElementById('form_id').value = data.id;
-  document.getElementById('form_type').value = data.type;
+  document.getElementById('form_provider').value = data.provider || 'Telkom';
+  const typeSelect = document.getElementById('form_type');
+  if (data.type && !Array.from(typeSelect.options).some(o => o.value === data.type)) {
+    const opt = new Option(data.type, data.type);
+    typeSelect.add(opt);
+  }
+  typeSelect.value = data.type || 'FIBER';
   document.getElementById('form_instansi_lokasi').value = data.instansi_lokasi || '';
   document.getElementById('form_opd_id').value = data.opd_id || '';
   document.getElementById('form_service_type').value = data.service_type || '';

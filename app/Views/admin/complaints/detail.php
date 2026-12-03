@@ -122,9 +122,11 @@
       <div class="admin-card-header" style="background: <?= !empty($complaint['internet_service_id']) ? ($complaint['internet_type'] === 'WMS' ? '#eff6ff' : '#f0fdf4') : '#f8fafc' ?>;">
         <div class="admin-card-title" style="display: flex; align-items: center; gap: 8px;">
           <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
-          <span>Data Jaringan Internet Terdaftar (WMS / HSI)</span>
+          <span>Data Jaringan Internet Terdaftar</span>
           <?php if (!empty($complaint['internet_service_id'])): ?>
-            <?php if ($complaint['internet_type'] === 'WMS'): ?>
+            <?php if (!empty($complaint['internet_provider']) && strcasecmp($complaint['internet_provider'], 'Telkom') !== 0): ?>
+              <span style="background: #7c3aed; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;">🛰️ <?= esc($complaint['internet_provider']) ?> (<?= esc($complaint['internet_type']) ?>)</span>
+            <?php elseif ($complaint['internet_type'] === 'WMS'): ?>
               <span style="background: #2563eb; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;">📶 WMS (Sheet 2)</span>
             <?php else: ?>
               <span style="background: #10b981; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;">🌐 HSI / IndiHome (Sheet 1)</span>
@@ -230,12 +232,12 @@
                   <?php foreach (array_slice($suggestedInternetServices, 0, 4) as $sugg): ?>
                     <div style="display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #e2e8f0; padding: 8px 12px; border-radius: 6px;">
                       <div>
-                        <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: <?= $sugg['type'] === 'WMS' ? '#dbeafe; color: #1e40af;' : '#dcfce7; color: #15803d;' ?>">
-                          <?= $sugg['type'] ?>
+                        <span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: <?= $sugg['type'] === 'WMS' ? '#dbeafe; color: #1e40af;' : ($sugg['type'] === 'HSI' ? '#dcfce7; color: #15803d;' : '#ede9fe; color: #6d28d9;') ?>">
+                          <?= esc(($sugg['provider'] ?? 'Telkom') !== 'Telkom' ? $sugg['provider'] . ' • ' . $sugg['type'] : $sugg['type']) ?>
                         </span>
                         <strong style="font-size: 12px; color: #0f172a; margin-left: 6px;"><?= esc($sugg['instansi_lokasi']) ?></strong>
                         <span style="font-size: 11px; color: #64748b; margin-left: 8px; font-family: monospace;">
-                          <?= $sugg['type'] === 'WMS' ? 'SID: ' . esc($sugg['sid']) : 'No. Internet: ' . esc($sugg['nomor_internet']) ?>
+                          <?= !empty($sugg['sid']) ? 'SID: ' . esc($sugg['sid']) : 'No. Internet: ' . esc($sugg['nomor_internet'] ?: '-') ?>
                         </span>
                       </div>
                       <form action="<?= site_url('admin/internet-services/link-complaint') ?>" method="post" style="margin: 0;">
@@ -680,19 +682,20 @@ function loadInternetServices(keyword) {
       let html = '';
       data.results.forEach(s => {
         const isWms = s.type === 'WMS';
-        const typeBadge = isWms 
-          ? '<span style="background:#dbeafe; color:#1e40af; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">WMS</span>' 
-          : '<span style="background:#dcfce7; color:#15803d; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">HSI</span>';
-        
-        let ident = '';
-        if (isWms) {
-          ident = s.sid ? `<span style="font-family:monospace; font-weight:700; color:#1e40af;">SID: ${s.sid}</span>` : '';
-          if (s.sales_order) ident += ` | SO: ${s.sales_order}`;
-        } else {
-          ident = s.nomor_internet ? `<span style="font-family:monospace; font-weight:700; color:#0f172a;">No: ${s.nomor_internet}</span>` : '';
-          if (s.nomor_telpon) ident += ` | Telp: ${s.nomor_telpon}`;
-          if (s.sc_number) ident += ` | SC: ${s.sc_number}`;
-        }
+        const isHsi = s.type === 'HSI';
+        const provLabel = (s.provider && s.provider.toLowerCase() !== 'telkom') ? `${s.provider} • ` : '';
+        const badgeStyle = isWms
+          ? 'background:#dbeafe; color:#1e40af;'
+          : (isHsi ? 'background:#dcfce7; color:#15803d;' : 'background:#ede9fe; color:#6d28d9;');
+        const typeBadge = `<span style="${badgeStyle} font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">${provLabel}${s.type}</span>`;
+
+        const parts = [];
+        if (s.sid) parts.push(`<span style="font-family:monospace; font-weight:700; color:#1e40af;">SID: ${s.sid}</span>`);
+        if (s.nomor_internet) parts.push(`<span style="font-family:monospace; font-weight:700; color:#0f172a;">No: ${s.nomor_internet}</span>`);
+        if (s.sales_order) parts.push(`SO: ${s.sales_order}`);
+        if (s.nomor_telpon) parts.push(`Telp: ${s.nomor_telpon}`);
+        if (s.sc_number) parts.push(`SC: ${s.sc_number}`);
+        const ident = parts.join(' | ');
 
         html += `
           <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; background: #fff; transition: background 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">

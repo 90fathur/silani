@@ -78,7 +78,7 @@ class WhatsAppNotificationService
     public function getComplaintData(int $complaintId): ?array
     {
         return $this->db->table('complaints')
-            ->select('complaints.*, opds.name as opd_name, problem_categories.name as category_name, technicians.name as technician_name, technicians.phone as technician_phone, internet_services.type as internet_type, internet_services.instansi_lokasi as internet_location, internet_services.service_type as internet_service_type, internet_services.nomor_internet, internet_services.nomor_telpon as internet_phone, internet_services.bandwidth as internet_bandwidth, internet_services.sc_number as internet_sc, internet_services.sid as internet_sid, internet_services.sales_order as internet_sales_order, internet_services.status as internet_status, internet_services.notes as internet_notes')
+            ->select('complaints.*, opds.name as opd_name, problem_categories.name as category_name, technicians.name as technician_name, technicians.phone as technician_phone, internet_services.type as internet_type, internet_services.provider as internet_provider, internet_services.instansi_lokasi as internet_location, internet_services.service_type as internet_service_type, internet_services.nomor_internet, internet_services.nomor_telpon as internet_phone, internet_services.bandwidth as internet_bandwidth, internet_services.sc_number as internet_sc, internet_services.sid as internet_sid, internet_services.sales_order as internet_sales_order, internet_services.status as internet_status, internet_services.notes as internet_notes')
             ->join('opds', 'opds.id = complaints.opd_id', 'left')
             ->join('problem_categories', 'problem_categories.id = complaints.problem_category_id', 'left')
             ->join('technicians', 'technicians.id = complaints.technician_id', 'left')
@@ -219,22 +219,7 @@ class WhatsAppNotificationService
             $photosText = '-(Tidak ada foto kendala yang dilampirkan)-';
         }
 
-        $internetInfo = '';
-        $type = strtoupper(trim($c['internet_type'] ?? ''));
-        if (!empty($c['internet_service_id']) || !empty($type) || !empty($c['internet_sid']) || !empty($c['nomor_internet'])) {
-            if ($type === 'WMS' || (!empty($c['internet_sid']) && empty($c['nomor_internet']))) {
-                $internetInfo = "* Titik Jaringan WMS Terdaftar:\n"
-                    . "  • Lokasi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
-                    . "  • SID: *" . ($c['internet_sid'] ?: '-') . "*\n"
-                    . "  • Bandwidth: " . ($c['internet_bandwidth'] ?: '-') . "\n\n";
-            } else {
-                $internetInfo = "* Titik Jaringan HSI Terdaftar:\n"
-                    . "  • Instansi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
-                    . "  • No. Internet: *" . ($c['nomor_internet'] ?: '-') . "*\n"
-                    . "  • No. Telpon: " . ($c['internet_phone'] ?: '-') . "\n"
-                    . "  • SC: " . ($c['internet_sc'] ?: '-') . "\n\n";
-            }
-        }
+        $internetInfo = $this->formatInternetInfo($c);
 
         $message = $this->renderTemplate('new_complaint_group', [
             'ticket_number' => $c['ticket_number'],
@@ -351,22 +336,7 @@ class WhatsAppNotificationService
 
         // Notification to Technician (if phone available)
         if (!empty($c['technician_phone'])) {
-            $internetInfo = '';
-            $type = strtoupper(trim($c['internet_type'] ?? ''));
-            if (!empty($c['internet_service_id']) || !empty($type) || !empty($c['internet_sid']) || !empty($c['nomor_internet'])) {
-                if ($type === 'WMS' || (!empty($c['internet_sid']) && empty($c['nomor_internet']))) {
-                    $internetInfo = "* Titik Jaringan WMS Terdaftar:\n"
-                        . "  • Lokasi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
-                        . "  • SID: *" . ($c['internet_sid'] ?: '-') . "*\n"
-                        . "  • Bandwidth: " . ($c['internet_bandwidth'] ?: '-') . "\n\n";
-                } else {
-                    $internetInfo = "* Titik Jaringan HSI Terdaftar:\n"
-                        . "  • Instansi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
-                        . "  • No. Internet: *" . ($c['nomor_internet'] ?: '-') . "*\n"
-                        . "  • No. Telpon: " . ($c['internet_phone'] ?: '-') . "\n"
-                        . "  • SC: " . ($c['internet_sc'] ?: '-') . "\n\n";
-                }
-            }
+            $internetInfo = $this->formatInternetInfo($c);
 
             $msgTechnician = $this->renderTemplate('assigned_technician', [
                 'ticket_number'  => $c['ticket_number'],
@@ -553,5 +523,56 @@ class WhatsAppNotificationService
         ]);
 
         return $this->enqueueMessage($c['id'], $c['reporter_phone'], $message);
+    }
+
+    /**
+     * Format linked internet circuit information for WhatsApp messages (supports Telkom WMS/HSI and other ISPs)
+     */
+    private function formatInternetInfo(array $c): string
+    {
+        $type     = strtoupper(trim($c['internet_type'] ?? ''));
+        $provider = trim($c['internet_provider'] ?? '');
+
+        if (empty($c['internet_service_id']) && empty($type) && empty($c['internet_sid']) && empty($c['nomor_internet'])) {
+            return '';
+        }
+
+        $isTelkom = ($provider === '' || strcasecmp($provider, 'Telkom') === 0);
+
+        if ($isTelkom && ($type === 'WMS' || (!empty($c['internet_sid']) && empty($c['nomor_internet'])))) {
+            return "* Titik Jaringan WMS Terdaftar:\n"
+                . "  • Lokasi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
+                . "  • SID: *" . ($c['internet_sid'] ?: '-') . "*\n"
+                . "  • Bandwidth: " . ($c['internet_bandwidth'] ?: '-') . "\n\n";
+        }
+
+        if ($isTelkom && $type === 'HSI') {
+            return "* Titik Jaringan HSI Terdaftar:\n"
+                . "  • Instansi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')) . "\n"
+                . "  • No. Internet: *" . ($c['nomor_internet'] ?: '-') . "*\n"
+                . "  • No. Telpon: " . ($c['internet_phone'] ?: '-') . "\n"
+                . "  • SC: " . ($c['internet_sc'] ?: '-') . "\n\n";
+        }
+
+        // Generic / Multi-ISP format
+        $label = trim($provider . ($type ? " - {$type}" : '')) ?: 'Internet';
+        $lines = [
+            "* Titik Jaringan ({$label}) Terdaftar:",
+            "  • Lokasi: " . ($c['internet_location'] ?: ($c['opd_name'] ?? '-')),
+        ];
+        if (!empty($c['nomor_internet'])) {
+            $lines[] = "  • ID Pelanggan / No. Internet: *" . $c['nomor_internet'] . "*";
+        }
+        if (!empty($c['internet_sid'])) {
+            $lines[] = "  • SID / Circuit ID: *" . $c['internet_sid'] . "*";
+        }
+        if (!empty($c['internet_bandwidth'])) {
+            $lines[] = "  • Bandwidth: " . $c['internet_bandwidth'];
+        }
+        if (!empty($c['internet_phone'])) {
+            $lines[] = "  • No. Telpon: " . $c['internet_phone'];
+        }
+
+        return implode("\n", $lines) . "\n\n";
     }
 }

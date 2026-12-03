@@ -19,37 +19,42 @@ class InternetServices extends BaseController
     }
 
     /**
-     * Display Internet Services separated by WMS and HSI tabs
+     * Display Internet Services separated by tabs (WMS, HSI, ISP Lain / All)
      */
     public function index(): string
     {
         $currentTab = strtolower($this->request->getGet('tab') ?? 'wms');
-        if (!in_array($currentTab, ['wms', 'hsi', 'all'])) {
+        if (!in_array($currentTab, ['wms', 'hsi', 'other', 'all'])) {
             $currentTab = 'wms';
         }
 
-        $keyword = trim($this->request->getGet('q') ?? '');
-        $opdId   = (int) ($this->request->getGet('opd_id') ?? 0);
+        $keyword  = trim($this->request->getGet('q') ?? '');
+        $opdId    = (int) ($this->request->getGet('opd_id') ?? 0);
+        $provider = trim($this->request->getGet('provider') ?? '');
 
         $filterType = match ($currentTab) {
             'wms'   => 'WMS',
             'hsi'   => 'HSI',
+            'other' => 'OTHER',
             default => null,
         };
 
-        $services = $this->serviceModel->getWithOpd($filterType, $keyword ?: null, $opdId ?: null);
-        $opds     = $this->opdModel->orderBy('name', 'ASC')->findAll();
-        $stats    = $this->serviceModel->getStats();
+        $services  = $this->serviceModel->getWithOpd($filterType, $keyword ?: null, $opdId ?: null, 0, 0, $provider ?: null);
+        $opds      = $this->opdModel->orderBy('name', 'ASC')->findAll();
+        $stats     = $this->serviceModel->getStats();
+        $providers = $this->serviceModel->getProviders();
 
         return view('admin/internet_services/index', [
-            'title'       => 'Data Jaringan Internet (WMS & HSI) - SILANI POLMAN',
-            'activeMenu'  => 'internet_services',
-            'currentTab'  => $currentTab,
-            'services'    => $services,
-            'opds'        => $opds,
-            'stats'       => $stats,
-            'keyword'     => $keyword,
-            'selectedOpd' => $opdId,
+            'title'            => 'Data Jaringan Internet Multi-ISP - SILANI POLMAN',
+            'activeMenu'       => 'internet_services',
+            'currentTab'       => $currentTab,
+            'services'         => $services,
+            'opds'             => $opds,
+            'stats'            => $stats,
+            'providers'        => $providers,
+            'keyword'          => $keyword,
+            'selectedOpd'      => $opdId,
+            'selectedProvider' => $provider,
         ]);
     }
 
@@ -60,7 +65,8 @@ class InternetServices extends BaseController
     {
         $id = $this->request->getPost('id');
         $rules = [
-            'type'            => 'required|in_list[HSI,WMS]',
+            'type'            => 'required|max_length[50]',
+            'provider'        => 'permit_empty|max_length[100]',
             'instansi_lokasi' => 'required|min_length[3]|max_length[255]',
         ];
 
@@ -68,19 +74,32 @@ class InternetServices extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        $type = strtoupper($this->request->getPost('type'));
+        $type     = strtoupper(trim($this->request->getPost('type')));
+        $provider = trim($this->request->getPost('provider') ?? '') ?: 'Telkom';
+        $defaultServiceType = match ($type) {
+            'HSI'   => 'INDIHOME 2P',
+            'WMS'   => 'Renewal Agreement',
+            default => $type,
+        };
+        $defaultStatus = match ($type) {
+            'HSI'   => 'COMPLETED',
+            'WMS'   => 'BILL COMP',
+            default => 'ACTIVE',
+        };
+
         $data = [
             'type'            => $type,
+            'provider'        => $provider,
             'opd_id'          => $this->request->getPost('opd_id') ? (int) $this->request->getPost('opd_id') : null,
             'instansi_lokasi' => trim($this->request->getPost('instansi_lokasi')),
-            'service_type'    => trim($this->request->getPost('service_type') ?? '') ?: ($type === 'HSI' ? 'INDIHOME 2P' : 'Renewal Agreement'),
+            'service_type'    => trim($this->request->getPost('service_type') ?? '') ?: $defaultServiceType,
             'nomor_internet'  => trim($this->request->getPost('nomor_internet') ?? '') ?: null,
             'nomor_telpon'    => trim($this->request->getPost('nomor_telpon') ?? '') ?: null,
             'bandwidth'       => trim($this->request->getPost('bandwidth') ?? '') ?: '20 Mbps',
             'sc_number'       => trim($this->request->getPost('sc_number') ?? '') ?: null,
             'sid'             => trim($this->request->getPost('sid') ?? '') ?: null,
             'sales_order'     => trim($this->request->getPost('sales_order') ?? '') ?: null,
-            'status'          => trim($this->request->getPost('status') ?? '') ?: ($type === 'HSI' ? 'COMPLETED' : 'BILL COMP'),
+            'status'          => trim($this->request->getPost('status') ?? '') ?: $defaultStatus,
             'notes'           => trim($this->request->getPost('notes') ?? '') ?: null,
         ];
 
@@ -92,7 +111,7 @@ class InternetServices extends BaseController
             $msg = 'Titik layanan internet baru berhasil ditambahkan.';
         }
 
-        $tab = strtolower($type);
+        $tab = in_array(strtolower($type), ['wms', 'hsi']) ? strtolower($type) : 'other';
         return redirect()->to(base_url("admin/internet-services?tab={$tab}"))->with('success', $msg);
     }
 
@@ -104,8 +123,9 @@ class InternetServices extends BaseController
         $service = $this->serviceModel->find($id);
         if ($service) {
             $type = strtolower($service['type']);
+            $tab  = in_array($type, ['wms', 'hsi']) ? $type : 'other';
             $this->serviceModel->delete($id);
-            return redirect()->to(base_url("admin/internet-services?tab={$type}"))->with('success', 'Titik layanan internet berhasil dihapus.');
+            return redirect()->to(base_url("admin/internet-services?tab={$tab}"))->with('success', 'Titik layanan internet berhasil dihapus.');
         }
 
         return redirect()->to(base_url('admin/internet-services'))->with('error', 'Data tidak ditemukan.');

@@ -131,13 +131,14 @@
                   Titik Jaringan Resmi Terverifikasi Diskominfo SP
                 </span>
                 <p style="margin: 0; font-size: 0.88rem; font-weight: 700; color: var(--dark);">
-                  <?= esc($complaint['internet_type'] ?? 'Internet') ?> — <?= esc($complaint['internet_location'] ?? $complaint['opd_name']) ?>
+                  <?php $provLabel = (!empty($complaint['internet_provider']) && strcasecmp($complaint['internet_provider'], 'Telkom') !== 0) ? $complaint['internet_provider'] . ' ' : ''; ?>
+                  <?= esc($provLabel . ($complaint['internet_type'] ?? 'Internet')) ?> — <?= esc($complaint['internet_location'] ?? $complaint['opd_name']) ?>
                 </p>
               </div>
             </div>
             <div>
               <span style="display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 0.78rem; font-weight: 700; background: <?= ($complaint['internet_type'] ?? '') === 'WMS' ? '#2563eb' : '#16a34a' ?>; color: #fff;">
-                <?= ($complaint['internet_type'] ?? '') === 'WMS' ? 'SID: ' . esc(!empty($complaint['internet_sid']) ? $complaint['internet_sid'] : '-') : 'No. Internet: ' . esc(!empty($complaint['nomor_internet']) ? $complaint['nomor_internet'] : '-') ?>
+                <?= !empty($complaint['internet_sid']) ? 'SID: ' . esc($complaint['internet_sid']) : 'No. Internet: ' . esc(!empty($complaint['nomor_internet']) ? $complaint['nomor_internet'] : '-') ?>
               </span>
             </div>
           </div>
