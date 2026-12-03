@@ -36,12 +36,39 @@
         </a>
 
         <div class="sidebar-section-title">Manajemen Tiket</div>
+
+        <?php
+          $db = \Config\Database::connect();
+          $statusRows = $db->table('complaints')
+              ->select('status, COUNT(*) as total')
+              ->where('deleted_at IS NULL', null, false)
+              ->groupBy('status')
+              ->get()
+              ->getResultArray();
+          $statusCounts = [];
+          $totalAllCount = 0;
+          foreach ($statusRows as $sr) {
+              $st = strtoupper((string) ($sr['status'] ?? ''));
+              $cnt = (int) $sr['total'];
+              $statusCounts[$st] = $cnt;
+              $totalAllCount += $cnt;
+          }
+          $newBadgeCount     = $statusCounts['BARU'] ?? 0;
+          $processBadgeCount = ($statusCounts['DIVERIFIKASI'] ?? 0)
+              + ($statusCounts['DITUGASKAN'] ?? 0)
+              + ($statusCounts['DIPROSES'] ?? 0)
+              + ($statusCounts['MENUNGGU'] ?? 0);
+          $doneBadgeCount    = $statusCounts['SELESAI'] ?? 0;
+        ?>
         
         <a href="<?= site_url('admin/complaints') ?>" class="sidebar-link <?= ($activeMenu ?? '') === 'all_complaints' ? 'active' : '' ?>">
           <div class="sidebar-link-content">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
             <span>Semua Aduan</span>
           </div>
+          <?php if ($totalAllCount > 0): ?>
+            <span class="sidebar-badge" style="background: rgba(148,163,184,0.25); color: #e2e8f0;"><?= $totalAllCount ?></span>
+          <?php endif; ?>
         </a>
 
         <a href="<?= site_url('admin/complaints/status/BARU') ?>" class="sidebar-link <?= ($activeMenu ?? '') === 'status_baru' ? 'active' : '' ?>">
@@ -49,11 +76,7 @@
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
             <span>Aduan Baru</span>
           </div>
-          <?php 
-            $db = \Config\Database::connect();
-            $newBadgeCount = $db->table('complaints')->where('deleted_at IS NULL', null, false)->where('status', 'BARU')->countAllResults();
-            if ($newBadgeCount > 0):
-          ?>
+          <?php if ($newBadgeCount > 0): ?>
             <span class="sidebar-badge"><?= $newBadgeCount ?></span>
           <?php endif; ?>
         </a>
@@ -63,6 +86,9 @@
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
             <span>Diproses</span>
           </div>
+          <?php if ($processBadgeCount > 0): ?>
+            <span class="sidebar-badge" style="background: #f59e0b; color: #fff;"><?= $processBadgeCount ?></span>
+          <?php endif; ?>
         </a>
 
         <a href="<?= site_url('admin/complaints/status/SELESAI') ?>" class="sidebar-link <?= ($activeMenu ?? '') === 'status_selesai' ? 'active' : '' ?>">
@@ -70,6 +96,9 @@
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             <span>Selesai</span>
           </div>
+          <?php if ($doneBadgeCount > 0): ?>
+            <span class="sidebar-badge" style="background: #10b981; color: #fff;"><?= $doneBadgeCount ?></span>
+          <?php endif; ?>
         </a>
 
         <div class="sidebar-section-title">Master Data</div>

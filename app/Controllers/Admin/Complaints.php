@@ -37,9 +37,9 @@ class Complaints extends BaseController
     /**
      * List all complaints with filters
      */
-    public function index(): string
+    public function index(?string $statusOverride = null): string
     {
-        $statusFilter   = $this->request->getGet('status');
+        $statusFilter   = $statusOverride !== null ? strtoupper($statusOverride) : $this->request->getGet('status');
         $opdFilter      = $this->request->getGet('opd_id');
         $catFilter      = $this->request->getGet('problem_category_id');
         $techFilter     = $this->request->getGet('technician_id');
@@ -47,8 +47,12 @@ class Complaints extends BaseController
         $endDate        = $this->request->getGet('end_date');
         $search         = $this->request->getGet('search');
 
+        $queryStatusFilter = ($statusOverride !== null && strtoupper($statusOverride) === 'DIPROSES')
+            ? ['DIVERIFIKASI', 'DITUGASKAN', 'DIPROSES', 'MENUNGGU']
+            : $statusFilter;
+
         $filters = array_filter([
-            'status'              => $statusFilter,
+            'status'              => $queryStatusFilter,
             'opd_id'              => $opdFilter,
             'problem_category_id' => $catFilter,
             'technician_id'       => $techFilter,
@@ -63,7 +67,15 @@ class Complaints extends BaseController
             'title'       => 'Daftar Aduan Gangguan Internet - SILANI POLMAN',
             'activeMenu'  => $statusFilter ? ('status_' . strtolower($statusFilter)) : 'all_complaints',
             'complaints'  => $complaints,
-            'filters'     => $filters,
+            'filters'     => [
+                'status'              => $statusFilter,
+                'opd_id'              => $opdFilter,
+                'problem_category_id' => $catFilter,
+                'technician_id'       => $techFilter,
+                'start_date'          => $startDate,
+                'end_date'            => $endDate,
+                'search'              => $search,
+            ],
             'opds'        => $this->opdModel->getActive(),
             'categories'  => $this->categoryModel->getActive(),
             'technicians' => $this->technicianModel->getActive(),
@@ -77,8 +89,7 @@ class Complaints extends BaseController
      */
     public function byStatus(string $status): string
     {
-        $_GET['status'] = strtoupper($status);
-        return $this->index();
+        return $this->index(strtoupper($status));
     }
 
     /**
