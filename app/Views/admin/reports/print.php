@@ -131,7 +131,7 @@
   <!-- Report Title -->
   <div class="report-title">
     <h3>LAPORAN REKAPITULASI PENANGANAN GANGGUAN INTERNET & JARINGAN OPD</h3>
-    <p>Periode: <?= date('d F Y', strtotime($startDate)) ?> s/d <?= date('d F Y', strtotime($endDate)) ?></p>
+    <p>Periode: <?= date('d F Y', strtotime($startDate)) ?> s/d <?= date('d F Y', strtotime($endDate)) ?><?= !empty($providerFilter) ? ' | ISP: ' . esc($providerFilter) : '' ?></p>
     <?php if ($selectedOpd): ?>
       <p style="font-weight: bold;">OPD: <?= esc($selectedOpd['name']) ?></p>
     <?php endif; ?>
@@ -164,8 +164,14 @@
               <span style="font-size: 8.5pt; color: #444;">Ruang: <?= esc($c['location']) ?></span>
               <?php if (!empty($c['internet_type'])): ?>
                 <br>
-                <span style="font-size: 8pt; font-weight: bold; color: <?= $c['internet_type'] === 'WMS' ? '#1e40af' : '#065f46' ?>;">
-                  [<?= esc($c['internet_type']) ?>] <?= $c['internet_type'] === 'WMS' ? 'SID: ' . esc($c['internet_sid'] ?: '-') : 'No: ' . esc($c['nomor_internet'] ?: '-') ?>
+                <?php
+                  $prov = trim($c['internet_provider'] ?? '');
+                  $ispLabel = $prov ? "{$prov} - {$c['internet_type']}" : $c['internet_type'];
+                  $idLabel = !empty($c['internet_sid']) ? 'SID: ' . $c['internet_sid'] : 'No: ' . ($c['nomor_internet'] ?: '-');
+                  $color = $c['internet_type'] === 'WMS' ? '#1e40af' : ($c['internet_type'] === 'HSI' ? '#065f46' : '#6d28d9');
+                ?>
+                <span style="font-size: 8pt; font-weight: bold; color: <?= $color ?>;">
+                  [<?= esc($ispLabel) ?>] <?= esc($idLabel) ?>
                 </span>
               <?php endif; ?>
             </td>

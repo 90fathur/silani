@@ -4,32 +4,33 @@ namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
 use App\Models\ComplaintModel;
+use App\Models\InternetServiceModel;
 use App\Models\OpdModel;
 use App\Models\ProblemCategoryModel;
 
 class Reports extends BaseController
 {
+    private function extractFilters(): array
+    {
+        return [
+            'start_date'          => $this->request->getGet('start_date') ?: date('Y-m-01'),
+            'end_date'            => $this->request->getGet('end_date') ?: date('Y-m-d'),
+            'opd_id'              => $this->request->getGet('opd_id'),
+            'problem_category_id' => $this->request->getGet('problem_category_id'),
+            'status'              => $this->request->getGet('status'),
+            'provider'            => $this->request->getGet('provider'),
+        ];
+    }
+
     public function index(): string
     {
-        $complaintModel = new ComplaintModel();
-        $opdModel       = new OpdModel();
-        $catModel       = new ProblemCategoryModel();
+        $complaintModel  = new ComplaintModel();
+        $opdModel        = new OpdModel();
+        $catModel        = new ProblemCategoryModel();
+        $serviceModel    = new InternetServiceModel();
 
-        $startDate = $this->request->getGet('start_date') ?: date('Y-m-01');
-        $endDate   = $this->request->getGet('end_date') ?: date('Y-m-d');
-        $opdId     = $this->request->getGet('opd_id');
-        $catId     = $this->request->getGet('problem_category_id');
-        $status    = $this->request->getGet('status');
-
-        $filters = array_filter([
-            'start_date'          => $startDate,
-            'end_date'            => $endDate,
-            'opd_id'              => $opdId,
-            'problem_category_id' => $catId,
-            'status'              => $status,
-        ]);
-
-        $complaints = $complaintModel->getWithRelations(null, $filters);
+        $rawFilters = $this->extractFilters();
+        $complaints = $complaintModel->getWithRelations(null, array_filter($rawFilters));
 
         // Stats summary
         $total    = count($complaints);
@@ -46,13 +47,7 @@ class Reports extends BaseController
             'title'       => 'Laporan Rekapitulasi Aduan Internet - SILANI POLMAN',
             'activeMenu'  => 'reports',
             'complaints'  => $complaints,
-            'filters'     => [
-                'start_date'          => $startDate,
-                'end_date'            => $endDate,
-                'opd_id'              => $opdId,
-                'problem_category_id' => $catId,
-                'status'              => $status,
-            ],
+            'filters'     => $rawFilters,
             'stats'       => [
                 'total'    => $total,
                 'resolved' => $resolved,
@@ -61,6 +56,7 @@ class Reports extends BaseController
             ],
             'opds'        => $opdModel->getActive(),
             'categories'  => $catModel->getActive(),
+            'providers'   => $serviceModel->getProviders(),
         ];
 
         return view('admin/reports/index', $data);
@@ -73,33 +69,20 @@ class Reports extends BaseController
     {
         $complaintModel = new ComplaintModel();
         $opdModel       = new OpdModel();
-        $catModel       = new ProblemCategoryModel();
 
-        $startDate = $this->request->getGet('start_date') ?: date('Y-m-01');
-        $endDate   = $this->request->getGet('end_date') ?: date('Y-m-d');
-        $opdId     = $this->request->getGet('opd_id');
-        $catId     = $this->request->getGet('problem_category_id');
-        $status    = $this->request->getGet('status');
+        $rawFilters = $this->extractFilters();
+        $complaints = $complaintModel->getWithRelations(null, array_filter($rawFilters));
 
-        $filters = array_filter([
-            'start_date'          => $startDate,
-            'end_date'            => $endDate,
-            'opd_id'              => $opdId,
-            'problem_category_id' => $catId,
-            'status'              => $status,
-        ]);
-
-        $complaints = $complaintModel->getWithRelations(null, $filters);
-
-        $selectedOpd = $opdId ? $opdModel->find($opdId) : null;
+        $selectedOpd = $rawFilters['opd_id'] ? $opdModel->find($rawFilters['opd_id']) : null;
 
         $data = [
-            'title'        => 'Cetak Rekap Aduan Internet - SILANI POLMAN',
-            'complaints'   => $complaints,
-            'startDate'    => $startDate,
-            'endDate'      => $endDate,
-            'selectedOpd'  => $selectedOpd,
-            'statusFilter' => $status,
+            'title'          => 'Cetak Rekap Aduan Internet - SILANI POLMAN',
+            'complaints'     => $complaints,
+            'startDate'      => $rawFilters['start_date'],
+            'endDate'        => $rawFilters['end_date'],
+            'selectedOpd'    => $selectedOpd,
+            'statusFilter'   => $rawFilters['status'],
+            'providerFilter' => $rawFilters['provider'],
         ];
 
         return view('admin/reports/print', $data);
@@ -111,24 +94,8 @@ class Reports extends BaseController
     public function exportExcel()
     {
         $complaintModel = new ComplaintModel();
-        $opdModel       = new OpdModel();
-        $catModel       = new ProblemCategoryModel();
-
-        $startDate = $this->request->getGet('start_date') ?: date('Y-m-01');
-        $endDate   = $this->request->getGet('end_date') ?: date('Y-m-d');
-        $opdId     = $this->request->getGet('opd_id');
-        $catId     = $this->request->getGet('problem_category_id');
-        $status    = $this->request->getGet('status');
-
-        $filters = array_filter([
-            'start_date'          => $startDate,
-            'end_date'            => $endDate,
-            'opd_id'              => $opdId,
-            'problem_category_id' => $catId,
-            'status'              => $status,
-        ]);
-
-        $complaints = $complaintModel->getWithRelations(null, $filters);
+        $rawFilters     = $this->extractFilters();
+        $complaints     = $complaintModel->getWithRelations(null, array_filter($rawFilters));
 
         $filename = 'rekap_aduan_silani_' . date('Ymd_His') . '.csv';
 
@@ -150,6 +117,7 @@ class Reports extends BaseController
             'Tgl Selesai',
             'Instansi / OPD',
             'Lokasi / Ruang',
+            'Provider / ISP',
             'Tipe Jaringan',
             'SID / No. Internet',
             'Bandwidth',
@@ -165,14 +133,14 @@ class Reports extends BaseController
         ]);
 
         foreach ($complaints as $idx => $c) {
-            $circuitId = '-';
-            if (!empty($c['internet_type'])) {
-                if ($c['internet_type'] === 'WMS') {
-                    $circuitId = $c['internet_sid'] ? 'SID: ' . $c['internet_sid'] : '-';
-                } else {
-                    $circuitId = $c['nomor_internet'] ? 'No. Int: ' . $c['nomor_internet'] : '-';
-                }
+            $circuitParts = [];
+            if (!empty($c['internet_sid'])) {
+                $circuitParts[] = 'SID: ' . $c['internet_sid'];
             }
+            if (!empty($c['nomor_internet'])) {
+                $circuitParts[] = 'No. Int: ' . $c['nomor_internet'];
+            }
+            $circuitId = !empty($circuitParts) ? implode(' | ', $circuitParts) : '-';
 
             fputcsv($output, [
                 $idx + 1,
@@ -181,6 +149,7 @@ class Reports extends BaseController
                 $c['resolved_at'] ?: '-',
                 $c['opd_name'] ?? '-',
                 $c['location'] ?? '-',
+                $c['internet_provider'] ?? '-',
                 $c['internet_type'] ?? '-',
                 $circuitId,
                 $c['internet_bandwidth'] ?? '-',

@@ -122,6 +122,10 @@ class ComplaintModel extends Model
             $builder->where('complaints.problem_category_id', $filters['problem_category_id']);
         }
 
+        if (!empty($filters['provider'])) {
+            $builder->where('internet_services.provider', $filters['provider']);
+        }
+
         if (!empty($filters['search'])) {
             $term = $filters['search'];
             $builder->groupStart()

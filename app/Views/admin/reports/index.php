@@ -50,6 +50,18 @@
       </select>
     </div>
 
+    <div>
+      <label style="font-size: 10px; font-weight: 700; color: var(--admin-text-muted); display:block;">ISP / PROVIDER:</label>
+      <select name="provider" class="filter-input">
+        <option value="">-- Semua ISP --</option>
+        <?php foreach ($providers ?? [] as $prov): ?>
+          <option value="<?= esc($prov) ?>" <?= ($filters['provider'] ?? '') === $prov ? 'selected' : '' ?>>
+            <?= esc($prov) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+
     <div style="align-self: flex-end;">
       <button type="submit" class="btn-admin btn-admin-primary">
         Tampilkan Data
@@ -140,13 +152,22 @@
                   <div style="font-size: 10.5px; color: var(--admin-text-muted);"><?= esc($c['location']) ?></div>
                   <?php if (!empty($c['internet_type'])): ?>
                     <div style="margin-top: 4px;">
-                      <?php if ($c['internet_type'] === 'WMS'): ?>
+                      <?php
+                        $prov = trim($c['internet_provider'] ?? '');
+                        $type = $c['internet_type'];
+                        $idLabel = !empty($c['internet_sid']) ? 'SID: ' . $c['internet_sid'] : 'No: ' . ($c['nomor_internet'] ?: '-');
+                        if ($type === 'WMS' && ($prov === '' || strcasecmp($prov, 'Telkom') === 0)):
+                      ?>
                         <span style="display: inline-block; padding: 2px 6px; font-size: 9.5px; font-weight: 700; border-radius: 4px; background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe;">
-                          🌐 WMS | SID: <?= esc($c['internet_sid'] ?: '-') ?>
+                          🌐 Telkom WMS | <?= esc($idLabel) ?>
+                        </span>
+                      <?php elseif ($type === 'HSI' && ($prov === '' || strcasecmp($prov, 'Telkom') === 0)): ?>
+                        <span style="display: inline-block; padding: 2px 6px; font-size: 9.5px; font-weight: 700; border-radius: 4px; background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0;">
+                          🌐 Telkom HSI | <?= esc($idLabel) ?>
                         </span>
                       <?php else: ?>
-                        <span style="display: inline-block; padding: 2px 6px; font-size: 9.5px; font-weight: 700; border-radius: 4px; background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0;">
-                          🌐 HSI | No: <?= esc($c['nomor_internet'] ?: '-') ?>
+                        <span style="display: inline-block; padding: 2px 6px; font-size: 9.5px; font-weight: 700; border-radius: 4px; background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe;">
+                          🛰️ <?= esc(($prov ?: 'ISP') . ' • ' . $type) ?> | <?= esc($idLabel) ?>
                         </span>
                       <?php endif; ?>
                     </div>
