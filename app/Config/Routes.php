@@ -20,6 +20,12 @@ $routes->post('tracking/search', 'Tracking::search');
 $routes->get('tracking/(:segment)', 'Tracking::detail/$1');
 $routes->post('tracking/confirm/(:segment)', 'Tracking::confirm/$1');
 
+// Public ISP Evaluation Survey
+$routes->get('survei', 'Survey::index');
+$routes->get('survey', 'Survey::index');
+$routes->post('survei/kirim', 'Survey::submit');
+$routes->get('survei/sukses', 'Survey::success');
+
 // 2. Webhooks
 $routes->post('api/webhooks/cloudchat', '\App\Controllers\Api\CloudChatWebhook::index');
 
@@ -80,6 +86,11 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
     $routes->get('reports', '\App\Controllers\Admin\Reports::index');
     $routes->get('reports/print', '\App\Controllers\Admin\Reports::printView');
     $routes->get('reports/export-excel', '\App\Controllers\Admin\Reports::exportExcel');
+
+    // ISP Surveys
+    $routes->get('surveys', '\App\Controllers\Admin\Surveys::index');
+    $routes->get('surveys/export-excel', '\App\Controllers\Admin\Surveys::exportExcel');
+    $routes->post('surveys/delete/(:num)', '\App\Controllers\Admin\Surveys::delete/$1');
 
     // Users
     $routes->get('users', '\App\Controllers\Admin\Users::index');
