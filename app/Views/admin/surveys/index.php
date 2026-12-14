@@ -150,21 +150,20 @@
       <table class="admin-table">
         <thead>
           <tr>
-            <th>No</th>
+            <th style="width: 45px;">No</th>
             <th>Tanggal</th>
             <th>OPD &amp; Responden</th>
             <th>ISP Diuji</th>
-            <th>Gangguan &amp; Respon</th>
+            <th>Gangguan</th>
             <th>Skor Rata2</th>
             <th>Rekomendasi</th>
-            <th>Catatan / Perbaikan</th>
-            <th style="text-align: center;">Aksi</th>
+            <th style="text-align: center; width: 140px;">Aksi</th>
           </tr>
         </thead>
         <tbody>
           <?php if (empty($surveys)): ?>
             <tr>
-              <td colspan="9" style="text-align: center; padding: 28px; color: #94a3b8;">
+              <td colspan="8" style="text-align: center; padding: 28px; color: #94a3b8;">
                 Belum ada data survei masuk. Bagikan link <code><?= esc($surveyUrl) ?></code> ke grup WhatsApp OPD.
               </td>
             </tr>
@@ -181,6 +180,7 @@
                 ) / 6, 2);
                 $rec = $s['recommendation'];
                 $recBadge = $rec === 'YA, LAYAK DIGUNAKAN' ? 'SELESAI' : ($rec === 'TIDAK DIREKOMENDASIKAN' ? 'DITOLAK' : 'MENUNGGU');
+                $s['avg_score'] = $avg;
               ?>
               <tr>
                 <td><?= $i + 1 ?></td>
@@ -189,34 +189,23 @@
                   <div style="font-weight: 700; color: #0f172a;"><?= esc($s['opd_name'] ?? $s['opd_name_custom'] ?? '-') ?></div>
                   <div style="font-size: 11px; color: #64748b;"><?= esc($s['respondent_name']) ?> (<?= esc($s['respondent_role']) ?>) • <?= esc($s['respondent_phone']) ?></div>
                 </td>
-                <td><span style="background: #ede9fe; color: #6d28d9; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 6px;"><?= esc($s['isp_name']) ?></span></td>
+                <td><span style="background: #ede9fe; color: #6d28d9; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 6px; white-space: nowrap;"><?= esc($s['isp_name']) ?></span></td>
                 <td style="font-size: 11.5px;">
-                  <div>Gangguan: <strong><?= esc($s['outage_frequency']) ?></strong></div>
-                  <div style="color: #64748b;">Respon: <?= esc($s['isp_response_speed']) ?></div>
+                  <div><strong><?= esc($s['outage_frequency']) ?></strong></div>
+                  <div style="color: #64748b; font-size: 10.5px;"><?= esc($s['isp_response_speed']) ?></div>
                 </td>
-                <td><strong style="font-size: 13px; color: #1e3a8a;"><?= $avg ?></strong> / 5</td>
+                <td style="white-space: nowrap;"><strong style="font-size: 13px; color: #1e3a8a;"><?= $avg ?></strong> / 5</td>
                 <td><span class="badge-admin <?= $recBadge ?>"><?= esc($rec) ?></span></td>
-                <td style="max-width: 240px; font-size: 11.5px;">
-                  <?php if (!empty($s['most_needed_improvement'])): ?>
-                    <div style="color: #b45309; font-weight: 600;">⚡ <?= esc($s['most_needed_improvement']) ?></div>
-                  <?php endif; ?>
-                  <div><?= esc($s['notes'] ?: '-') ?></div>
-                  <?php
-                    $extraArr = json_decode((string) ($s['extra_answers'] ?? '[]'), true);
-                    if (is_array($extraArr) && !empty($extraArr)):
-                  ?>
-                    <div style="margin-top: 4px; padding-top: 4px; border-top: 1px dashed #e2e8f0; font-size: 10.5px; color: #475569;">
-                      <?php foreach ($extraArr as $ea): ?>
-                        <div>• <strong><?= esc($ea['label'] ?? '') ?>:</strong> <?= esc($ea['answer'] ?? '') ?></div>
-                      <?php endforeach; ?>
-                    </div>
-                  <?php endif; ?>
-                </td>
-                <td style="text-align: center;">
-                  <form action="<?= site_url('admin/surveys/delete/' . $s['id']) ?>" method="post" onsubmit="return confirm('Hapus data survei ini?');" style="display: inline;">
-                    <?= csrf_field() ?>
-                    <button type="submit" class="btn-admin btn-admin-danger btn-admin-xs">Hapus</button>
-                  </form>
+                <td style="text-align: center; white-space: nowrap;">
+                  <div style="display: inline-flex; gap: 4px;">
+                    <button type="button" onclick='openSurveyDetail(<?= json_encode($s, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>)' class="btn-admin btn-admin-primary btn-admin-xs">
+                      👁️ Detail
+                    </button>
+                    <form action="<?= site_url('admin/surveys/delete/' . $s['id']) ?>" method="post" onsubmit="return confirm('Hapus data survei ini?');" style="display: inline;">
+                      <?= csrf_field() ?>
+                      <button type="submit" class="btn-admin btn-admin-danger btn-admin-xs">Hapus</button>
+                    </form>
+                  </div>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -227,11 +216,96 @@
   </div>
 </div>
 
+<!-- Modal Detail Jawaban Survei -->
+<div id="surveyDetailModal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #fff; width: 100%; max-width: 720px; max-height: 90vh; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);">
+    <div style="padding: 14px 20px; background: #0f172a; color: #fff; display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div id="sdModalTitle" style="font-weight: 800; font-size: 1rem;">Detail Jawaban Survei</div>
+        <div id="sdModalSub" style="font-size: 11.5px; color: #94a3b8;"></div>
+      </div>
+      <button type="button" onclick="closeSurveyDetail()" style="background: none; border: none; color: #cbd5e1; font-size: 20px; cursor: pointer;">✕</button>
+    </div>
+    <div id="sdModalBody" style="padding: 18px 20px; overflow-y: auto; font-size: 12.5px; line-height: 1.5; color: #1e293b;"></div>
+    <div style="padding: 12px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0; text-align: right;">
+      <button type="button" onclick="closeSurveyDetail()" class="btn-admin btn-admin-outline">Tutup</button>
+    </div>
+  </div>
+</div>
+
 <script>
 function copySurveyLink() {
   navigator.clipboard.writeText('<?= esc($surveyUrl, 'js') ?>').then(() => {
     alert('Link survei berhasil disalin: <?= esc($surveyUrl, 'js') ?>');
   });
+}
+
+function escHtml(str) {
+  return String(str ?? '-').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function openSurveyDetail(s) {
+  document.getElementById('sdModalTitle').innerText = (s.opd_name || s.opd_name_custom || '-') + ' — ' + (s.isp_name || '-');
+  document.getElementById('sdModalSub').innerText = (s.respondent_name || '-') + ' (' + (s.respondent_role || '-') + ') • ' + (s.respondent_phone || '-') + ' • Periode: ' + (s.usage_period || '-');
+
+  let acts = [];
+  try { acts = JSON.parse(s.main_activities || '[]'); } catch(e) {}
+  let extras = [];
+  try { extras = JSON.parse(s.extra_answers || '[]'); } catch(e) {}
+
+  const scores = [
+    ['1. Kecepatan Akses SPBE (Jam Sibuk)', s.score_spbe_speed],
+    ['2. Kestabilan Rapat Daring (Zoom/Meet)', s.score_meeting_stability],
+    ['3. Kecepatan Upload & Download', s.score_upload_download],
+    ['4. Kualitas Saat Dipakai Bersamaan', s.score_concurrent_users],
+    ['5. Kecepatan Respon Admin/Teknisi', s.score_tech_response],
+    ['6. Kerapian Instalasi Kabel & Perangkat', s.score_installation],
+  ];
+
+  let html = `
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+      <div><strong>Jumlah Perangkat:</strong><br>${escHtml(s.device_count)}</div>
+      <div><strong>Frekuensi Gangguan:</strong><br>${escHtml(s.outage_frequency)}</div>
+      <div><strong>Jam Penurunan Kualitas:</strong><br>${escHtml(s.peak_slow_time)}</div>
+      <div><strong>Kecepatan Respon ISP:</strong><br>${escHtml(s.isp_response_speed)}</div>
+      <div style="grid-column: 1 / -1;"><strong>Aktivitas Utama:</strong><br>${acts.length ? acts.map(a => '• ' + escHtml(a)).join('<br>') : '-'}</div>
+    </div>
+
+    <div style="margin-bottom: 14px;">
+      <div style="font-weight: 800; color: #0f172a; margin-bottom: 6px;">Skor Kualitas Layanan (Rata-rata: ${escHtml(s.avg_score)} / 5.0)</div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px;">
+        ${scores.map(([lbl, val]) => `
+          <div style="display:flex; justify-content:space-between; padding:6px 10px; border:1px solid #e2e8f0; border-radius:8px;">
+            <span>${escHtml(lbl)}</span>
+            <strong style="color:#2563eb;">${escHtml(val)} / 5</strong>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+      <div style="font-weight: 800; color: #5b21b6; margin-bottom: 6px;">Evaluasi Lapangan &amp; Pertanyaan Tambahan</div>
+      <div><strong>Jangkauan WiFi:</strong> ${escHtml(s.wifi_coverage_area || '-')}</div>
+      <div><strong>Perbandingan ISP Sebelumnya:</strong> ${escHtml(s.comparison_prev_isp || '-')}</div>
+      <div><strong>Speedtest:</strong> Download ${escHtml(s.speedtest_download_mbps || '-')} Mbps | Upload ${escHtml(s.speedtest_upload_mbps || '-')} Mbps</div>
+      ${s.most_needed_improvement ? `<div style="color:#b45309;"><strong>⚡ Prioritas Perbaikan:</strong> ${escHtml(s.most_needed_improvement)}</div>` : ''}
+      ${extras.length ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #c4b5fd;">
+        ${extras.map(ex => `<div style="margin-bottom:5px;"><strong>${escHtml(ex.label)}:</strong><br><span style="color:#0f172a;">${escHtml(ex.answer)}</span></div>`).join('')}
+      </div>` : ''}
+    </div>
+
+    <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px;">
+      <div><strong>Rekomendasi 2027:</strong> <span style="font-weight:800;">${escHtml(s.recommendation)}</span></div>
+      <div style="margin-top:4px;"><strong>Catatan Khusus / Keluhan:</strong><br>${escHtml(s.notes || '-')}</div>
+    </div>
+  `;
+
+  document.getElementById('sdModalBody').innerHTML = html;
+  document.getElementById('surveyDetailModal').style.display = 'flex';
+}
+
+function closeSurveyDetail() {
+  document.getElementById('surveyDetailModal').style.display = 'none';
 }
 </script>
 
