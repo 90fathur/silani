@@ -13,6 +13,7 @@ class IspSurveyModel extends Model
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
     protected $allowedFields    = [
+        'survey_form_id',
         'opd_id',
         'opd_name_custom',
         'isp_name',
@@ -53,8 +54,13 @@ class IspSurveyModel extends Model
     public function getWithOpd(array $filters = []): array
     {
         $builder = $this->db->table($this->table)
-            ->select('isp_surveys.*, opds.name as opd_name, opds.code as opd_code')
-            ->join('opds', 'opds.id = isp_surveys.opd_id', 'left');
+            ->select('isp_surveys.*, opds.name as opd_name, opds.code as opd_code, survey_forms.title as survey_form_title, survey_forms.slug as survey_form_slug')
+            ->join('opds', 'opds.id = isp_surveys.opd_id', 'left')
+            ->join('survey_forms', 'survey_forms.id = isp_surveys.survey_form_id', 'left');
+
+        if (!empty($filters['survey_form_id'])) {
+            $builder->where('isp_surveys.survey_form_id', (int) $filters['survey_form_id']);
+        }
 
         if (!empty($filters['isp_name'])) {
             $builder->where('isp_surveys.isp_name', $filters['isp_name']);

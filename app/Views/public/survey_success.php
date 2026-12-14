@@ -38,7 +38,7 @@
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 10px;">
-      <a href="<?= site_url('survei') ?>" style="display: block; padding: 12px; border-radius: 10px; background: #2563eb; color: #fff; text-decoration: none; font-weight: 700; font-size: 0.9rem;">
+      <a href="<?= esc($result['return_url'] ?? site_url('survei')) ?>" style="display: block; padding: 12px; border-radius: 10px; background: #2563eb; color: #fff; text-decoration: none; font-weight: 700; font-size: 0.9rem;">
         Isi Survei Lagi
       </a>
       <a href="<?= site_url() ?>" style="display: block; padding: 12px; border-radius: 10px; background: #f1f5f9; color: #334155; text-decoration: none; font-weight: 700; font-size: 0.9rem;">

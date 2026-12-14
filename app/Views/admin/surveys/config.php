@@ -8,14 +8,20 @@
       Konfigurasi Dinamis Form Survei ISP
     </h2>
     <p style="font-size: 0.84rem; color: #64748b; margin: 0;">
-      Ubah judul, periode, opsi pilihan, 6 aspek penilaian, hingga tambah pertanyaan dinamis dengan logika kondisional tanpa menyentuh kode.
+      <?php if (!empty($surveyForm)): ?>
+        Sedang mengedit: <strong><?= esc($surveyForm['title']) ?></strong> (Link: <code><?= esc($surveyUrl) ?></code>)
+      <?php else: ?>
+        Ubah judul, periode, opsi pilihan, 6 aspek penilaian, hingga tambah pertanyaan dinamis dengan logika kondisional tanpa menyentuh kode.
+      <?php endif; ?>
     </p>
   </div>
   <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-    <a href="<?= site_url('admin/surveys') ?>" class="btn-admin btn-admin-outline">← Kembali ke Hasil Survei</a>
+    <a href="<?= site_url('admin/surveys/forms') ?>" class="btn-admin btn-admin-outline">📋 Daftar Multi-Survei</a>
+    <a href="<?= site_url('admin/surveys') ?>" class="btn-admin btn-admin-outline">← Hasil Survei</a>
     <a href="<?= esc($surveyUrl) ?>" target="_blank" class="btn-admin btn-admin-primary">📱 Pratinjau Form</a>
     <form action="<?= site_url('admin/surveys/reset-config') ?>" method="post" onsubmit="return confirm('Kembalikan seluruh isi form ke pengaturan default dokumen resmi?');" style="display:inline;">
       <?= csrf_field() ?>
+      <input type="hidden" name="survey_form_id" value="<?= esc($surveyForm['id'] ?? '') ?>">
       <button type="submit" class="btn-admin btn-admin-danger">↺ Reset Default</button>
     </form>
   </div>
@@ -23,6 +29,7 @@
 
 <form action="<?= site_url('admin/surveys/save-config') ?>" method="post">
   <?= csrf_field() ?>
+  <input type="hidden" name="survey_form_id" value="<?= esc($surveyForm['id'] ?? '') ?>">
 
   <!-- 1. Header & Identitas -->
   <div class="admin-card" style="margin-bottom: 16px;">

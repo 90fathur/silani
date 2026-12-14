@@ -161,6 +161,7 @@
 
   <form id="surveyForm" action="<?= site_url('survei/kirim') ?>" method="post">
     <?= csrf_field() ?>
+    <input type="hidden" name="survey_form_id" value="<?= esc($surveyForm['id'] ?? '') ?>">
 
     <!-- I. IDENTITAS OPD & RESPONDEN -->
     <div class="sv-card">

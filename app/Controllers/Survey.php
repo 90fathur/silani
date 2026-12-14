@@ -6,25 +6,46 @@ use App\Libraries\SurveyConfig;
 use App\Models\InternetServiceModel;
 use App\Models\IspSurveyModel;
 use App\Models\OpdModel;
+use App\Models\SurveyFormModel;
+use CodeIgniter\Exceptions\PageNotFoundException;
 
 class Survey extends BaseController
 {
-    public function index(): string
+    public function index(?string $slug = null): string
     {
         $opdModel     = new OpdModel();
         $serviceModel = new InternetServiceModel();
-        $cfg          = SurveyConfig::get();
+        $formModel    = new SurveyFormModel();
 
-        $providers = $serviceModel->getProviders();
+        $form = null;
+        try {
+            if ($slug !== null && $slug !== '') {
+                $form = $formModel->findBySlug($slug);
+                if (!$form || empty($form['is_active'])) {
+                    throw PageNotFoundException::forPageNotFound('Survei tidak ditemukan atau sudah ditutup.');
+                }
+            } else {
+                $form = $formModel->getDefault();
+            }
+        } catch (PageNotFoundException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $form = null;
+        }
+
+        $cfg            = SurveyConfig::getForForm($form);
+        $providers      = $serviceModel->getProviders();
         $preselectedIsp = trim((string) ($this->request->getGet('isp') ?? ''));
+        $shareUrl       = ($slug !== null && $slug !== '') ? site_url('survei/f/' . $slug) : site_url('survei');
 
         return view('public/survey', [
             'title'          => $cfg['survey_title'] . ' - SILANI POLMAN',
             'opds'           => $opdModel->getActiveForComplaint(),
             'providers'      => $providers,
             'preselectedIsp' => $preselectedIsp,
-            'shareUrl'       => site_url('survei'),
+            'shareUrl'       => $shareUrl,
             'cfg'            => $cfg,
+            'surveyForm'     => $form,
         ]);
     }
 
@@ -69,7 +90,16 @@ class Survey extends BaseController
             $activities[] = 'Lainnya: ' . $otherActivity;
         }
 
-        $cfg         = SurveyConfig::get();
+        $formModel = new SurveyFormModel();
+        $formId    = (int) ($this->request->getPost('survey_form_id') ?? 0);
+        $form      = null;
+        try {
+            $form = $formId > 0 ? $formModel->find($formId) : $formModel->getDefault();
+        } catch (\Throwable $e) {
+            $form = null;
+        }
+
+        $cfg         = SurveyConfig::getForForm($form);
         $periodLabel = $cfg['period_label'] ?? 'Desember 2026';
         $periodStart = trim((string) $this->request->getPost('period_start'));
         $periodEnd   = trim((string) $this->request->getPost('period_end'));
@@ -113,6 +143,7 @@ class Survey extends BaseController
 
         $surveyModel = new IspSurveyModel();
         $insertId = $surveyModel->insert([
+            'survey_form_id'          => $form['id'] ?? null,
             'opd_id'                  => (int) $this->request->getPost('opd_id'),
             'isp_name'                => trim((string) $this->request->getPost('isp_name')),
             'respondent_name'         => trim((string) $this->request->getPost('respondent_name')),
@@ -145,12 +176,17 @@ class Survey extends BaseController
         $opdModel = new OpdModel();
         $opd      = $opdModel->find((int) $this->request->getPost('opd_id'));
 
+        $returnUrl = (!empty($form['slug']) && empty($form['is_default']))
+            ? site_url('survei/f/' . $form['slug'])
+            : site_url('survei');
+
         return redirect()->to(site_url('survei/sukses'))->with('survey_result', [
             'id'             => $insertId,
             'isp_name'       => trim((string) $this->request->getPost('isp_name')),
             'opd_name'       => $opd['name'] ?? 'OPD',
             'avg_score'      => round(array_sum($scores) / 6, 2),
             'recommendation' => $recommendation,
+            'return_url'     => $returnUrl,
         ]);
     }
 

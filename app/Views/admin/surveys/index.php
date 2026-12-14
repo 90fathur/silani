@@ -12,6 +12,9 @@
     </p>
   </div>
   <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <a href="<?= site_url('admin/surveys/forms') ?>" class="btn-admin btn-admin-outline" style="border-color: #2563eb; color: #1d4ed8; font-weight: 700;">
+      📋 Kelola Multi-Survei
+    </a>
     <a href="<?= site_url('admin/surveys/config') ?>" class="btn-admin btn-admin-outline" style="border-color: #7c3aed; color: #6d28d9; font-weight: 700;">
       ⚙️ Atur Form Survei
     </a>
@@ -30,6 +33,20 @@
 <!-- Filter Bar -->
 <div class="filter-bar" style="margin-bottom: 16px;">
   <form action="<?= site_url('admin/surveys') ?>" method="get" style="display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; width: 100%;">
+    <?php if (!empty($forms)): ?>
+    <div>
+      <label style="font-size: 10px; font-weight: 700; color: var(--admin-text-muted); display: block;">SURVEI / FORM:</label>
+      <select name="survey_form_id" class="filter-input" style="max-width: 220px;">
+        <option value="">-- Semua Survei --</option>
+        <?php foreach ($forms as $fm): ?>
+          <option value="<?= $fm['id'] ?>" <?= ($filters['survey_form_id'] ?? '') == $fm['id'] ? 'selected' : '' ?>>
+            <?= esc($fm['title']) ?>
+          </option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <?php endif; ?>
+
     <div>
       <label style="font-size: 10px; font-weight: 700; color: var(--admin-text-muted); display: block;">ISP DIUJI:</label>
       <select name="isp_name" class="filter-input">

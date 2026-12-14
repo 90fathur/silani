@@ -146,6 +146,20 @@ class SurveyConfig
     }
 
     /**
+     * Merge a decoded config array with official defaults.
+     */
+    public static function mergeWithDefaults(array $decoded): array
+    {
+        $defaults = self::defaults();
+        foreach ($decoded as $k => $v) {
+            if (array_key_exists($k, $defaults)) {
+                $defaults[$k] = $v;
+            }
+        }
+        return $defaults;
+    }
+
+    /**
      * Get merged survey configuration (saved overrides + defaults).
      */
     public static function get(): array
@@ -156,12 +170,7 @@ class SurveyConfig
             if (!empty($raw)) {
                 $decoded = json_decode($raw, true);
                 if (is_array($decoded)) {
-                    foreach ($decoded as $k => $v) {
-                        if (array_key_exists($k, $defaults)) {
-                            $defaults[$k] = $v;
-                        }
-                    }
-                    return $defaults;
+                    return self::mergeWithDefaults($decoded);
                 }
             }
         } catch (\Throwable $e) {
@@ -169,6 +178,62 @@ class SurveyConfig
         }
 
         return $defaults;
+    }
+
+    /**
+     * Get configuration for a specific survey_forms row (or fallback to global get()).
+     */
+    public static function getForForm(?array $form): array
+    {
+        if (!$form) {
+            return self::get();
+        }
+
+        $decoded = [];
+        if (!empty($form['config_json'])) {
+            $parsed = json_decode((string) $form['config_json'], true);
+            if (is_array($parsed)) {
+                $decoded = $parsed;
+            }
+        }
+
+        $merged = self::mergeWithDefaults($decoded);
+        if (!empty($form['title'])) {
+            $merged['survey_title'] = $form['title'];
+        }
+        if (!empty($form['period_label'])) {
+            $merged['period_label'] = $form['period_label'];
+        }
+        if (array_key_exists('isp_name', $form)) {
+            $merged['fixed_isp'] = (string) ($form['isp_name'] ?? '');
+        }
+
+        return $merged;
+    }
+
+    /**
+     * Persist survey configuration JSON into a specific survey_forms row.
+     */
+    public static function saveForForm(int $formId, array $config): bool
+    {
+        $formModel = new \App\Models\SurveyFormModel();
+        $form      = $formModel->find($formId);
+        if (!$form) {
+            return false;
+        }
+
+        $formModel->update($formId, [
+            'title'        => $config['survey_title'] ?? $form['title'],
+            'isp_name'     => ($config['fixed_isp'] ?? '') !== '' ? $config['fixed_isp'] : null,
+            'period_label' => $config['period_label'] ?? $form['period_label'],
+            'config_json'  => json_encode($config, JSON_UNESCAPED_UNICODE),
+        ]);
+
+        if (!empty($form['is_default'])) {
+            self::save($config);
+        }
+
+        return true;
     }
 
     /**

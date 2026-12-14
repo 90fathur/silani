@@ -23,6 +23,8 @@ $routes->post('tracking/confirm/(:segment)', 'Tracking::confirm/$1');
 // Public ISP Evaluation Survey
 $routes->get('survei', 'Survey::index');
 $routes->get('survey', 'Survey::index');
+$routes->get('survei/f/(:segment)', 'Survey::index/$1');
+$routes->get('survey/f/(:segment)', 'Survey::index/$1');
 $routes->post('survei/kirim', 'Survey::submit');
 $routes->get('survei/sukses', 'Survey::success');
 
@@ -89,7 +91,13 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
 
     // ISP Surveys
     $routes->get('surveys', '\App\Controllers\Admin\Surveys::index');
+    $routes->get('surveys/forms', '\App\Controllers\Admin\Surveys::forms');
+    $routes->post('surveys/create-form', '\App\Controllers\Admin\Surveys::createForm');
+    $routes->post('surveys/set-default-form/(:num)', '\App\Controllers\Admin\Surveys::setDefaultForm/$1');
+    $routes->post('surveys/toggle-form/(:num)', '\App\Controllers\Admin\Surveys::toggleForm/$1');
+    $routes->post('surveys/delete-form/(:num)', '\App\Controllers\Admin\Surveys::deleteForm/$1');
     $routes->get('surveys/config', '\App\Controllers\Admin\Surveys::config');
+    $routes->get('surveys/config/(:num)', '\App\Controllers\Admin\Surveys::config/$1');
     $routes->post('surveys/save-config', '\App\Controllers\Admin\Surveys::saveConfig');
     $routes->post('surveys/reset-config', '\App\Controllers\Admin\Surveys::resetConfig');
     $routes->get('surveys/export-excel', '\App\Controllers\Admin\Surveys::exportExcel');
