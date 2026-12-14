@@ -39,6 +39,11 @@
         <input type="text" name="period_label" class="filter-input" style="width: 100%;" value="<?= esc($cfg['period_label']) ?>" required>
       </div>
       <div style="grid-column: 1 / -1;">
+        <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;">ISP yang Diuji (Terkunci oleh Admin)</label>
+        <input type="text" name="fixed_isp" class="filter-input" style="width: 100%; border-color: #7c3aed;" value="<?= esc($cfg['fixed_isp'] ?? '') ?>" placeholder="Contoh: Pricom (kosongkan jika responden boleh memilih ISP)">
+        <small style="color: #64748b; font-size: 11px;">Jika diisi (mis. <strong>Pricom</strong>), di form publik tidak ada pilihan ISP lain dan responden tidak bisa mengubahnya.</small>
+      </div>
+      <div style="grid-column: 1 / -1;">
         <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;">Subjudul / Keterangan Singkat</label>
         <textarea name="survey_subtitle" class="filter-input" style="width: 100%;" rows="2"><?= esc($cfg['survey_subtitle']) ?></textarea>
       </div>

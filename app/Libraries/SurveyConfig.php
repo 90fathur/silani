@@ -18,6 +18,7 @@ class SurveyConfig
             'survey_title'    => 'Kuesioner Survei Kepuasan & Evaluasi Layanan Internet Uji Coba',
             'survey_subtitle' => 'Evaluasi objektif kualitas layanan internet penyedia selama masa uji coba sebelum penetapan penyedia Tahun Anggaran 2027.',
             'period_label'    => 'Desember 2026',
+            'fixed_isp'       => '',
             'isp_chips'       => ['Iconnet', 'Biznet', 'MyRepublic', 'Starlink', 'Telkom'],
             'role_options'    => ['Admin IT OPD', 'Staf / Pengguna'],
 

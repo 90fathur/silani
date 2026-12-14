@@ -181,18 +181,27 @@
 
       <div class="sv-field">
         <label class="sv-label" for="isp_name">Nama Penyedia (ISP) yang Diuji <span class="sv-req">*</span></label>
-        <div class="sv-chips" id="ispChips">
-          <?php
-            $chipList = array_unique(array_merge($providers ?? [], $cfg['isp_chips'] ?? []));
-            foreach ($chipList as $prov):
-              $isAct = strcasecmp((string) old('isp_name', $preselectedIsp), $prov) === 0;
-          ?>
-            <button type="button" class="sv-chip <?= $isAct ? 'active' : '' ?>" onclick="pickIsp('<?= esc($prov, 'js') ?>', this)">
-              <?= esc($prov) ?>
-            </button>
-          <?php endforeach; ?>
-        </div>
-        <input type="text" name="isp_name" id="isp_name" class="sv-input" value="<?= esc(old('isp_name', $preselectedIsp)) ?>" placeholder="Pilih di atas atau ketik nama ISP yang diuji..." required>
+        <?php $lockedIsp = trim((string) ($preselectedIsp !== '' ? $preselectedIsp : ($cfg['fixed_isp'] ?? ''))); ?>
+        <?php if ($lockedIsp !== ''): ?>
+          <input type="hidden" name="isp_name" id="isp_name" value="<?= esc($lockedIsp) ?>">
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; border: 1.5px solid #2563eb; background: #eff6ff; border-radius: 10px;">
+            <span style="font-weight: 800; font-size: 0.96rem; color: #1e3a8a;">🛰️ <?= esc($lockedIsp) ?></span>
+            <span style="font-size: 11px; font-weight: 700; color: #2563eb; background: #dbeafe; padding: 2px 8px; border-radius: 99px;">🔒 Ditentukan Admin</span>
+          </div>
+        <?php else: ?>
+          <div class="sv-chips" id="ispChips">
+            <?php
+              $chipList = $cfg['isp_chips'] ?? [];
+              foreach ($chipList as $prov):
+                $isAct = strcasecmp((string) old('isp_name'), $prov) === 0;
+            ?>
+              <button type="button" class="sv-chip <?= $isAct ? 'active' : '' ?>" onclick="pickIsp('<?= esc($prov, 'js') ?>', this)">
+                <?= esc($prov) ?>
+              </button>
+            <?php endforeach; ?>
+          </div>
+          <input type="text" name="isp_name" id="isp_name" class="sv-input" value="<?= esc(old('isp_name')) ?>" placeholder="Pilih di atas atau ketik nama ISP yang diuji..." required>
+        <?php endif; ?>
       </div>
 
       <div class="sv-field">

@@ -237,6 +237,7 @@ class Surveys extends BaseController
             'survey_title'             => trim((string) $this->request->getPost('survey_title')) ?: $defaults['survey_title'],
             'survey_subtitle'          => trim((string) $this->request->getPost('survey_subtitle')) ?: $defaults['survey_subtitle'],
             'period_label'             => trim((string) $this->request->getPost('period_label')) ?: $defaults['period_label'],
+            'fixed_isp'                => trim((string) $this->request->getPost('fixed_isp')),
             'isp_chips'                => $parseLines($this->request->getPost('isp_chips')) ?: $defaults['isp_chips'],
             'role_options'             => $parseLines($this->request->getPost('role_options')) ?: $defaults['role_options'],
             'q_device_label'           => trim((string) $this->request->getPost('q_device_label')) ?: $defaults['q_device_label'],
