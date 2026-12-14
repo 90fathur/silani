@@ -211,11 +211,11 @@
       </div>
 
       <div class="sv-field">
-        <label class="sv-label">Jabatan / Peran <span class="sv-req">*</span></label>
+        <label class="sv-label">Jabatan / Peran <span style="font-weight: 500; color: #64748b;">(Opsional)</span></label>
         <div class="sv-grid-2">
           <?php foreach ($cfg['role_options'] as $roleOpt): ?>
             <label class="sv-opt">
-              <input type="radio" name="respondent_role" value="<?= esc($roleOpt) ?>" <?= old('respondent_role') === $roleOpt ? 'checked' : '' ?> required>
+              <input type="radio" name="respondent_role" value="<?= esc($roleOpt) ?>" <?= old('respondent_role') === $roleOpt ? 'checked' : '' ?>>
               <span class="sv-opt-box"><?= esc($roleOpt) ?></span>
             </label>
           <?php endforeach; ?>
@@ -568,7 +568,6 @@ function updateProgress() {
     () => document.getElementById('opd_id').value !== '',
     () => document.getElementById('isp_name').value.trim() !== '',
     () => document.getElementById('respondent_name').value.trim() !== '',
-    () => !!document.querySelector('input[name="respondent_role"]:checked'),
     () => document.getElementById('respondent_phone').value.trim() !== '',
     () => !!document.querySelector('input[name="device_count"]:checked'),
     () => !!document.querySelector('input[name="outage_frequency"]:checked'),
