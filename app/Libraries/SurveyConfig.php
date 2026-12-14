@@ -110,10 +110,13 @@ class SurveyConfig
      */
     public static function save(array $config): bool
     {
-        return SettingModel::setSetting(
+        SettingModel::setSetting(
             self::SETTING_KEY,
-            json_encode($config, JSON_UNESCAPED_UNICODE)
+            json_encode($config, JSON_UNESCAPED_UNICODE),
+            'survey'
         );
+
+        return true;
     }
 
     /**
