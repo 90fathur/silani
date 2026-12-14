@@ -76,7 +76,72 @@ class SurveyConfig
 
             // Custom dynamic questions defined by admin
             // Each item: {id, label, type (text|textarea|radio|checkbox|rating), options:[], required:bool, condition (always|if_outage|if_low_score|if_not_recommended)}
-            'custom_questions' => [],
+            'custom_questions' => [
+                [
+                    'id'        => 'q_hotspot_fallback',
+                    'label'     => 'Selama masa uji coba, seberapa sering pegawai terpaksa menggunakan hotspot HP pribadi karena internet kantor lambat/putus?',
+                    'type'      => 'radio',
+                    'options'   => ['Tidak pernah', 'Sesekali (1-2 hari)', 'Cukup sering (3-5 hari)', 'Hampir setiap hari'],
+                    'required'  => true,
+                    'condition' => 'always',
+                ],
+                [
+                    'id'        => 'q_spbe_routing',
+                    'label'     => 'Bagaimana kelancaran akses ke aplikasi pemerintah (SIPD, SRIKANDI, E-Kinerja, domain .go.id) dibanding buka YouTube/web biasa?',
+                    'type'      => 'radio',
+                    'options'   => ['Semua lancar', 'Web biasa lancar tapi aplikasi .go.id/SIPD lambat', 'Sering gagal buka / DNS error'],
+                    'required'  => true,
+                    'condition' => 'always',
+                ],
+                [
+                    'id'        => 'q_peak_hour_load',
+                    'label'     => 'Saat seluruh pegawai login absensi/SPBE atau kirim laporan serentak di jam sibuk, bagaimana kondisi jaringan?',
+                    'type'      => 'radio',
+                    'options'   => ['Lancar tanpa hambatan', 'Sedikit melambat tapi masih bisa kerja', 'Sering loading lama / timeout', 'Macet total di jam sibuk'],
+                    'required'  => true,
+                    'condition' => 'always',
+                ],
+                [
+                    'id'        => 'q_device_hang',
+                    'label'     => 'Apakah perangkat (modem/router/WiFi) yang dipasang penyedia pernah hang atau harus sering di-restart manual agar internet jalan lagi?',
+                    'type'      => 'radio',
+                    'options'   => ['Stabil tanpa perlu restart', 'Pernah perlu restart 1-2 kali', 'Sering hang & harus sering di-restart'],
+                    'required'  => true,
+                    'condition' => 'always',
+                ],
+                [
+                    'id'        => 'q_bandwidth_promise',
+                    'label'     => 'Menurut pengalaman/hasil cek di kantor, apakah kecepatan internet sesuai dengan kapasitas yang dijanjikan penyedia?',
+                    'type'      => 'radio',
+                    'options'   => ['Sesuai / melebihi janji', 'Mendekati (70-90%)', 'Jauh di bawah janji (< 70%)', 'Belum pernah dicek'],
+                    'required'  => false,
+                    'condition' => 'always',
+                ],
+                [
+                    'id'        => 'q_upload_zoom_load',
+                    'label'     => 'Bagaimana kestabilan saat upload dokumen besar (SPJ/laporan) bersamaan dengan rapat Zoom/Meet?',
+                    'type'      => 'rating',
+                    'options'   => [],
+                    'required'  => true,
+                    'condition' => 'always',
+                ],
+                [
+                    'id'        => 'q_service_impact',
+                    'label'     => 'Ketika terjadi gangguan selama uji coba, seberapa besar dampaknya terhadap pelayanan loket / operasional kantor?',
+                    'type'      => 'radio',
+                    'options'   => ['Tidak mengganggu layanan', 'Layanan sempat tertunda < 1 jam', 'Layanan terhenti > 1 jam'],
+                    'required'  => true,
+                    'condition' => 'if_outage',
+                ],
+                [
+                    'id'        => 'q_tech_followup',
+                    'label'     => 'Saat terjadi kendala, bagaimana ketuntasan penanganan dari tim teknis penyedia?',
+                    'type'      => 'radio',
+                    'options'   => ['Proaktif memberi info & cepat tuntas', 'Cepat respon tapi perbaikan lambat', 'Sulit dihubungi / lambat ditangani', 'Masalah berulang setelah diperbaiki'],
+                    'required'  => true,
+                    'condition' => 'if_outage',
+                ],
+            ],
         ];
     }
 
