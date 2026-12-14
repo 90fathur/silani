@@ -40,7 +40,7 @@ class Survey extends BaseController
 
         return view('public/survey', [
             'title'          => $cfg['survey_title'] . ' - SILANI POLMAN',
-            'opds'           => $opdModel->getActiveForComplaint(),
+            'opds'           => $opdModel->getActive(),
             'providers'      => $providers,
             'preselectedIsp' => $preselectedIsp,
             'shareUrl'       => $shareUrl,
