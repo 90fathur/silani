@@ -12,6 +12,9 @@
     </p>
   </div>
   <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+    <a href="<?= site_url('admin/surveys/config') ?>" class="btn-admin btn-admin-outline" style="border-color: #7c3aed; color: #6d28d9; font-weight: 700;">
+      ⚙️ Atur Form Survei
+    </a>
     <button type="button" onclick="copySurveyLink()" class="btn-admin btn-admin-outline">
       🔗 Salin Link Survei
     </button>
@@ -181,6 +184,16 @@
                     <div style="color: #b45309; font-weight: 600;">⚡ <?= esc($s['most_needed_improvement']) ?></div>
                   <?php endif; ?>
                   <div><?= esc($s['notes'] ?: '-') ?></div>
+                  <?php
+                    $extraArr = json_decode((string) ($s['extra_answers'] ?? '[]'), true);
+                    if (is_array($extraArr) && !empty($extraArr)):
+                  ?>
+                    <div style="margin-top: 4px; padding-top: 4px; border-top: 1px dashed #e2e8f0; font-size: 10.5px; color: #475569;">
+                      <?php foreach ($extraArr as $ea): ?>
+                        <div>• <strong><?= esc($ea['label'] ?? '') ?>:</strong> <?= esc($ea['answer'] ?? '') ?></div>
+                      <?php endforeach; ?>
+                    </div>
+                  <?php endif; ?>
                 </td>
                 <td style="text-align: center;">
                   <form action="<?= site_url('admin/surveys/delete/' . $s['id']) ?>" method="post" onsubmit="return confirm('Hapus data survei ini?');" style="display: inline;">

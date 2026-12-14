@@ -89,6 +89,9 @@ $routes->group('admin', ['filter' => 'auth'], static function ($routes) {
 
     // ISP Surveys
     $routes->get('surveys', '\App\Controllers\Admin\Surveys::index');
+    $routes->get('surveys/config', '\App\Controllers\Admin\Surveys::config');
+    $routes->post('surveys/save-config', '\App\Controllers\Admin\Surveys::saveConfig');
+    $routes->post('surveys/reset-config', '\App\Controllers\Admin\Surveys::resetConfig');
     $routes->get('surveys/export-excel', '\App\Controllers\Admin\Surveys::exportExcel');
     $routes->post('surveys/delete/(:num)', '\App\Controllers\Admin\Surveys::delete/$1');
 

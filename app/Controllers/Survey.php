@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\SurveyConfig;
 use App\Models\InternetServiceModel;
 use App\Models\IspSurveyModel;
 use App\Models\OpdModel;
@@ -12,16 +13,18 @@ class Survey extends BaseController
     {
         $opdModel     = new OpdModel();
         $serviceModel = new InternetServiceModel();
+        $cfg          = SurveyConfig::get();
 
         $providers = $serviceModel->getProviders();
         $preselectedIsp = trim((string) ($this->request->getGet('isp') ?? ''));
 
         return view('public/survey', [
-            'title'          => 'Survei Kepuasan & Evaluasi ISP Uji Coba - SILANI POLMAN',
+            'title'          => $cfg['survey_title'] . ' - SILANI POLMAN',
             'opds'           => $opdModel->getActiveForComplaint(),
             'providers'      => $providers,
             'preselectedIsp' => $preselectedIsp,
             'shareUrl'       => site_url('survei'),
+            'cfg'            => $cfg,
         ]);
     }
 
@@ -66,11 +69,35 @@ class Survey extends BaseController
             $activities[] = 'Lainnya: ' . $otherActivity;
         }
 
+        $cfg         = SurveyConfig::get();
+        $periodLabel = $cfg['period_label'] ?? 'Desember 2026';
         $periodStart = trim((string) $this->request->getPost('period_start'));
         $periodEnd   = trim((string) $this->request->getPost('period_end'));
         $usagePeriod = ($periodStart !== '' && $periodEnd !== '')
-            ? "{$periodStart} s.d. {$periodEnd} Desember 2026"
-            : trim((string) $this->request->getPost('usage_period'));
+            ? "{$periodStart} s.d. {$periodEnd} {$periodLabel}"
+            : (trim((string) $this->request->getPost('usage_period')) ?: $periodLabel);
+
+        $customPosted = $this->request->getPost('custom_answers') ?? [];
+        $extraAnswers = [];
+        foreach ($cfg['custom_questions'] ?? [] as $cq) {
+            $qid = $cq['id'] ?? '';
+            if ($qid === '' || !isset($customPosted[$qid])) {
+                continue;
+            }
+            $ans = $customPosted[$qid];
+            if (is_array($ans)) {
+                $ans = implode(', ', array_filter(array_map('trim', $ans), static fn($v) => $v !== ''));
+            } else {
+                $ans = trim((string) $ans);
+            }
+            if ($ans !== '') {
+                $extraAnswers[] = [
+                    'id'     => $qid,
+                    'label'  => $cq['label'] ?? $qid,
+                    'answer' => $ans,
+                ];
+            }
+        }
 
         $dl = $this->request->getPost('speedtest_download_mbps');
         $ul = $this->request->getPost('speedtest_upload_mbps');
@@ -108,6 +135,7 @@ class Survey extends BaseController
             'speedtest_download_mbps' => is_numeric($dl) ? (float) $dl : null,
             'speedtest_upload_mbps'   => is_numeric($ul) ? (float) $ul : null,
             'most_needed_improvement' => trim((string) $this->request->getPost('most_needed_improvement')) ?: null,
+            'extra_answers'           => !empty($extraAnswers) ? json_encode($extraAnswers, JSON_UNESCAPED_UNICODE) : null,
             'recommendation'          => $recommendation,
             'notes'                   => $notes ?: null,
             'ip_address'              => $this->request->getIPAddress(),

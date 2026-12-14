@@ -120,18 +120,18 @@
           Diskominfo SP • Kab. Polewali Mandar
         </div>
         <h1 style="font-size: 1.15rem; font-weight: 800; margin: 2px 0 0; line-height: 1.25;">
-          Kuesioner Survei Kepuasan &amp; Evaluasi Layanan Internet Uji Coba
+          <?= esc($cfg['survey_title']) ?>
         </h1>
       </div>
     </div>
     <p style="font-size: 0.82rem; color: #dbeafe; margin: 0 0 12px; line-height: 1.45;">
-      Evaluasi objektif kualitas layanan internet penyedia selama masa uji coba (Desember 2026) sebelum penetapan penyedia Tahun Anggaran 2027.
+      <?= esc($cfg['survey_subtitle']) ?>
     </p>
     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
       <button type="button" onclick="copySurveyLink()" style="background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); padding: 6px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">
         🔗 Salin Link Survei
       </button>
-      <a href="https://api.whatsapp.com/send?text=<?= urlencode("Mohon kesediaannya mengisi Survei Evaluasi Layanan Internet Uji Coba (Desember 2026) Diskominfo SP Kab. Polewali Mandar:\n" . $shareUrl) ?>" target="_blank" style="background: #16a34a; color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;">
+      <a href="https://api.whatsapp.com/send?text=<?= urlencode("Mohon kesediaannya mengisi " . $cfg['survey_title'] . " (" . $cfg['period_label'] . ") Diskominfo SP Kab. Polewali Mandar:\n" . $shareUrl) ?>" target="_blank" style="background: #16a34a; color: #fff; text-decoration: none; padding: 6px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;">
         📲 Bagikan ke WA
       </a>
     </div>
@@ -183,7 +183,7 @@
         <label class="sv-label" for="isp_name">Nama Penyedia (ISP) yang Diuji <span class="sv-req">*</span></label>
         <div class="sv-chips" id="ispChips">
           <?php
-            $chipList = array_unique(array_merge($providers ?? [], ['Iconnet', 'Biznet', 'MyRepublic', 'Starlink', 'Telkom']));
+            $chipList = array_unique(array_merge($providers ?? [], $cfg['isp_chips'] ?? []));
             foreach ($chipList as $prov):
               $isAct = strcasecmp((string) old('isp_name', $preselectedIsp), $prov) === 0;
           ?>
@@ -203,14 +203,12 @@
       <div class="sv-field">
         <label class="sv-label">Jabatan / Peran <span class="sv-req">*</span></label>
         <div class="sv-grid-2">
-          <label class="sv-opt">
-            <input type="radio" name="respondent_role" value="Admin IT OPD" <?= old('respondent_role') === 'Admin IT OPD' ? 'checked' : '' ?> required>
-            <span class="sv-opt-box">💻 Admin IT OPD</span>
-          </label>
-          <label class="sv-opt">
-            <input type="radio" name="respondent_role" value="Staf / Pengguna" <?= old('respondent_role') === 'Staf / Pengguna' ? 'checked' : '' ?> required>
-            <span class="sv-opt-box">👤 Staf / Pengguna</span>
-          </label>
+          <?php foreach ($cfg['role_options'] as $roleOpt): ?>
+            <label class="sv-opt">
+              <input type="radio" name="respondent_role" value="<?= esc($roleOpt) ?>" <?= old('respondent_role') === $roleOpt ? 'checked' : '' ?> required>
+              <span class="sv-opt-box"><?= esc($roleOpt) ?></span>
+            </label>
+          <?php endforeach; ?>
         </div>
       </div>
 
@@ -225,7 +223,7 @@
           <input type="number" name="period_start" min="1" max="31" value="<?= esc(old('period_start', '1')) ?>" class="sv-input" style="width: 72px; text-align: center;">
           <span style="font-size: 0.86rem; font-weight: 600; color: #475569;">s.d.</span>
           <input type="number" name="period_end" min="1" max="31" value="<?= esc(old('period_end', date('j'))) ?>" class="sv-input" style="width: 72px; text-align: center;">
-          <span style="font-size: 0.88rem; font-weight: 700; color: #0f172a;">Desember 2026</span>
+          <span style="font-size: 0.88rem; font-weight: 700; color: #0f172a;"><?= esc($cfg['period_label']) ?></span>
         </div>
       </div>
     </div>
@@ -236,29 +234,23 @@
       <h2 class="sv-sec-title">Pola Penggunaan &amp; Riwayat Gangguan Selama Uji Coba</h2>
 
       <div class="sv-field">
-        <label class="sv-label">1. Perkiraan jumlah perangkat/komputer aktif terhubung bersamaan di kantor OPD Anda <span class="sv-req">*</span></label>
+        <label class="sv-label"><?= esc($cfg['q_device_label']) ?> <span class="sv-req">*</span></label>
         <div class="sv-grid-2">
-          <?php foreach (['< 15 perangkat', '15 - 30 perangkat', '31 - 50 perangkat', '> 50 perangkat'] as $dev): ?>
+          <?php foreach ($cfg['device_options'] as $dev): ?>
             <label class="sv-opt">
-              <input type="radio" name="device_count" value="<?= $dev ?>" <?= old('device_count') === $dev ? 'checked' : '' ?> required>
-              <span class="sv-opt-box"><?= $dev ?></span>
+              <input type="radio" name="device_count" value="<?= esc($dev) ?>" <?= old('device_count') === $dev ? 'checked' : '' ?> required>
+              <span class="sv-opt-box"><?= esc($dev) ?></span>
             </label>
           <?php endforeach; ?>
         </div>
       </div>
 
       <div class="sv-field">
-        <label class="sv-label">2. Aktivitas utama yang paling sering menggunakan koneksi internet di OPD (boleh pilih lebih dari satu)</label>
+        <label class="sv-label"><?= esc($cfg['q_activity_label']) ?></label>
         <div class="sv-grid-1">
           <?php
-            $acts = [
-              'Aplikasi SPBE / Sistem Pemerintahan (SIPD, SRIKANDI, E-Kinerja, dll)',
-              'Rapat Daring (Zoom / Google Meet / Video Conference)',
-              'Layanan Publik Loket / Pelayanan Masyarakat',
-              'Pengiriman / Unggah-Unduh Dokumen Kerja & Email',
-            ];
             $oldActs = old('main_activities') ?? [];
-            foreach ($acts as $act):
+            foreach ($cfg['activity_options'] as $act):
           ?>
             <label class="sv-opt">
               <input type="checkbox" name="main_activities[]" value="<?= esc($act) ?>" <?= in_array($act, $oldActs, true) ? 'checked' : '' ?>>
@@ -270,36 +262,36 @@
       </div>
 
       <div class="sv-field">
-        <label class="sv-label">3. Berapa kali terjadi gangguan koneksi (putus total / melambat parah) selama masa uji coba? <span class="sv-req">*</span></label>
+        <label class="sv-label"><?= esc($cfg['q_outage_label']) ?> <span class="sv-req">*</span></label>
         <div class="sv-grid-2">
-          <?php foreach (['Tidak pernah (0 kali)', '1 - 2 kali', '3 - 5 kali', 'Lebih dari 5 kali'] as $freq): ?>
+          <?php foreach ($cfg['outage_options'] as $freq): ?>
             <label class="sv-opt">
-              <input type="radio" name="outage_frequency" value="<?= $freq ?>" <?= old('outage_frequency') === $freq ? 'checked' : '' ?> onchange="handleDynamicQuestions()" required>
-              <span class="sv-opt-box"><?= $freq ?></span>
+              <input type="radio" name="outage_frequency" value="<?= esc($freq) ?>" <?= old('outage_frequency') === $freq ? 'checked' : '' ?> onchange="handleDynamicQuestions()" required>
+              <span class="sv-opt-box"><?= esc($freq) ?></span>
             </label>
           <?php endforeach; ?>
         </div>
       </div>
 
       <div class="sv-field">
-        <label class="sv-label">4. Pada jam berapa penurunan kualitas internet paling sering dirasakan di kantor OPD? <span class="sv-req">*</span></label>
+        <label class="sv-label"><?= esc($cfg['q_slow_label']) ?> <span class="sv-req">*</span></label>
         <div class="sv-grid-2">
-          <?php foreach (['Pagi (08.00 - 11.00)', 'Siang (11.00 - 14.00)', 'Sore (14.00 - 16.30)', 'Stabil sepanjang hari'] as $jam): ?>
+          <?php foreach ($cfg['slow_options'] as $jam): ?>
             <label class="sv-opt">
-              <input type="radio" name="peak_slow_time" value="<?= $jam ?>" <?= old('peak_slow_time') === $jam ? 'checked' : '' ?> required>
-              <span class="sv-opt-box"><?= $jam ?></span>
+              <input type="radio" name="peak_slow_time" value="<?= esc($jam) ?>" <?= old('peak_slow_time') === $jam ? 'checked' : '' ?> required>
+              <span class="sv-opt-box"><?= esc($jam) ?></span>
             </label>
           <?php endforeach; ?>
         </div>
       </div>
 
       <div class="sv-field" style="margin-bottom: 0;">
-        <label class="sv-label">5. Jika pernah melapor gangguan ke penyedia (ISP), bagaimana kecepatan respon dan penanganannya? <span class="sv-req">*</span></label>
+        <label class="sv-label"><?= esc($cfg['q_response_label']) ?> <span class="sv-req">*</span></label>
         <div class="sv-grid-2">
-          <?php foreach (['Sangat cepat (< 1 jam)', 'Cukup cepat (1 - 4 jam)', 'Lambat (> 4 jam / keesokan hari)', 'Tidak pernah melapor'] as $resp): ?>
+          <?php foreach ($cfg['response_options'] as $resp): ?>
             <label class="sv-opt">
-              <input type="radio" name="isp_response_speed" value="<?= $resp ?>" <?= old('isp_response_speed') === $resp ? 'checked' : '' ?> onchange="handleDynamicQuestions()" required>
-              <span class="sv-opt-box"><?= $resp ?></span>
+              <input type="radio" name="isp_response_speed" value="<?= esc($resp) ?>" <?= old('isp_response_speed') === $resp ? 'checked' : '' ?> onchange="handleDynamicQuestions()" required>
+              <span class="sv-opt-box"><?= esc($resp) ?></span>
             </label>
           <?php endforeach; ?>
         </div>
@@ -307,53 +299,113 @@
     </div>
 
     <!-- PERTANYAAN TAMBAHAN DINAMIS (KHUSUS MOBILE & EVALUASI LAPANGAN) -->
+    <?php
+      $hasBuiltInExtra = !empty($cfg['show_wifi_coverage']) || !empty($cfg['show_comparison_prev']) || !empty($cfg['show_speedtest']) || !empty($cfg['show_dynamic_improvement']);
+      $hasCustomQuestions = !empty($cfg['custom_questions']);
+    ?>
+    <?php if ($hasBuiltInExtra || $hasCustomQuestions): ?>
     <div class="sv-card">
       <span class="sv-sec-badge" style="background: #ede9fe; color: #6d28d9;">Pertanyaan Tambahan</span>
       <h2 class="sv-sec-title">Evaluasi Pengalaman Lapangan (Cepat via HP)</h2>
 
+      <?php if (!empty($cfg['show_wifi_coverage'])): ?>
       <div class="sv-field">
         <label class="sv-label">Jangkauan sinyal WiFi / jaringan lokal penyedia di ruangan kerja</label>
         <div class="sv-grid-1">
-          <?php foreach (['Merata di seluruh ruangan', 'Sebagian ruangan sinyalnya lemah', 'Banyak titik blank spot / perlu tambahan AP'] as $cov): ?>
+          <?php foreach ($cfg['wifi_options'] as $cov): ?>
             <label class="sv-opt">
-              <input type="radio" name="wifi_coverage_area" value="<?= $cov ?>" <?= old('wifi_coverage_area') === $cov ? 'checked' : '' ?>>
-              <span class="sv-opt-box">📶 <?= $cov ?></span>
+              <input type="radio" name="wifi_coverage_area" value="<?= esc($cov) ?>" <?= old('wifi_coverage_area') === $cov ? 'checked' : '' ?>>
+              <span class="sv-opt-box">📶 <?= esc($cov) ?></span>
             </label>
           <?php endforeach; ?>
         </div>
       </div>
+      <?php endif; ?>
 
+      <?php if (!empty($cfg['show_comparison_prev'])): ?>
       <div class="sv-field">
         <label class="sv-label">Dibandingkan dengan ISP sebelumnya, bagaimana performa ISP uji coba ini?</label>
         <div class="sv-grid-2">
-          <?php foreach (['Jauh lebih baik', 'Lebih baik', 'Sama saja', 'Lebih buruk'] as $cmp): ?>
+          <?php foreach ($cfg['comparison_options'] as $cmp): ?>
             <label class="sv-opt">
-              <input type="radio" name="comparison_prev_isp" value="<?= $cmp ?>" <?= old('comparison_prev_isp') === $cmp ? 'checked' : '' ?>>
-              <span class="sv-opt-box"><?= $cmp ?></span>
+              <input type="radio" name="comparison_prev_isp" value="<?= esc($cmp) ?>" <?= old('comparison_prev_isp') === $cmp ? 'checked' : '' ?>>
+              <span class="sv-opt-box"><?= esc($cmp) ?></span>
             </label>
           <?php endforeach; ?>
         </div>
       </div>
+      <?php endif; ?>
 
-      <div class="sv-field" style="margin-bottom: 0;">
+      <?php if (!empty($cfg['show_speedtest'])): ?>
+      <div class="sv-field">
         <label class="sv-label">Hasil Speedtest di HP/PC saat ini (Opsional)</label>
         <div class="sv-grid-2">
           <input type="number" step="0.01" name="speedtest_download_mbps" class="sv-input" value="<?= esc(old('speedtest_download_mbps')) ?>" placeholder="Download (Mbps), mis. 45.5">
           <input type="number" step="0.01" name="speedtest_upload_mbps" class="sv-input" value="<?= esc(old('speedtest_upload_mbps')) ?>" placeholder="Upload (Mbps), mis. 20.1">
         </div>
       </div>
+      <?php endif; ?>
 
-      <!-- Muncul dinamis jika ada gangguan / respon lambat / skor rendah -->
+      <?php if (!empty($cfg['show_dynamic_improvement'])): ?>
       <div id="dynamicImprovementBox" class="sv-dynamic-box">
         <label class="sv-label" style="color: #92400e;">⚡ Karena ada kendala/catatan selama uji coba, apa prioritas utama yang perlu diperbaiki penyedia?</label>
         <div class="sv-chips" style="margin-bottom: 8px;">
-          <?php foreach (['Bandwidth kurang saat jam sibuk', 'Sering putus / RTO', 'Jangkauan WiFi belum merata', 'Respon teknisi lambat', 'Kerapian kabel & perangkat'] as $imp): ?>
+          <?php foreach ($cfg['improvement_chips'] as $imp): ?>
             <button type="button" class="sv-chip" onclick="pickImprovement('<?= esc($imp, 'js') ?>', this)"><?= esc($imp) ?></button>
           <?php endforeach; ?>
         </div>
         <input type="text" name="most_needed_improvement" id="most_needed_improvement" class="sv-input" value="<?= esc(old('most_needed_improvement')) ?>" placeholder="Pilih cepat di atas atau tulis perbaikan utama...">
       </div>
+      <?php endif; ?>
+
+      <!-- Custom Dynamic Questions from Config -->
+      <?php foreach ($cfg['custom_questions'] ?? [] as $cq): ?>
+        <?php
+          $qid = $cq['id'];
+          $cond = $cq['condition'] ?? 'always';
+          $reqAttr = !empty($cq['required']) ? 'data-req="1"' : '';
+        ?>
+        <div class="sv-field sv-custom-q" data-condition="<?= esc($cond) ?>" style="<?= $cond !== 'always' ? 'display:none; background:#f0f9ff; border:1px dashed #38bdf8; border-radius:12px; padding:12px;' : '' ?>">
+          <label class="sv-label">
+            <?= esc($cq['label']) ?>
+            <?php if (!empty($cq['required'])): ?><span class="sv-req">*</span><?php endif; ?>
+          </label>
+          <?php if ($cq['type'] === 'textarea'): ?>
+            <textarea name="custom_answers[<?= esc($qid) ?>]" class="sv-textarea sv-cq-input" rows="2" <?= $reqAttr ?> placeholder="Tulis jawaban Anda..."></textarea>
+          <?php elseif ($cq['type'] === 'radio' && !empty($cq['options'])): ?>
+            <div class="sv-grid-2">
+              <?php foreach ($cq['options'] as $opt): ?>
+                <label class="sv-opt">
+                  <input type="radio" class="sv-cq-input" name="custom_answers[<?= esc($qid) ?>]" value="<?= esc($opt) ?>" <?= $reqAttr ?>>
+                  <span class="sv-opt-box"><?= esc($opt) ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
+          <?php elseif ($cq['type'] === 'checkbox' && !empty($cq['options'])): ?>
+            <div class="sv-grid-2">
+              <?php foreach ($cq['options'] as $opt): ?>
+                <label class="sv-opt">
+                  <input type="checkbox" class="sv-cq-input" name="custom_answers[<?= esc($qid) ?>][]" value="<?= esc($opt) ?>">
+                  <span class="sv-opt-box">✓ <?= esc($opt) ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
+          <?php elseif ($cq['type'] === 'rating'): ?>
+            <div class="sv-rate-row">
+              <?php for ($r = 1; $r <= 5; $r++): ?>
+                <label class="sv-rate-btn">
+                  <input type="radio" class="sv-cq-input" name="custom_answers[<?= esc($qid) ?>]" value="<?= $r ?>" <?= $reqAttr ?>>
+                  <span class="sv-rate-pill r<?= $r ?>"><?= $r ?><small><?= esc($cfg['scale_labels'][$r] ?? '') ?></small></span>
+                </label>
+              <?php endfor; ?>
+            </div>
+          <?php else: ?>
+            <input type="text" name="custom_answers[<?= esc($qid) ?>]" class="sv-input sv-cq-input" <?= $reqAttr ?> placeholder="Tulis jawaban Anda...">
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
     </div>
+    <?php endif; ?>
 
     <!-- III. PENILAIAN KUALITAS LAYANAN (1 - 5) -->
     <div class="sv-card">
@@ -361,29 +413,22 @@
       <h2 class="sv-sec-title">Penilaian Kualitas Layanan (Skor 1 – 5)</h2>
 
       <?php
-        $aspects = [
-          ['name' => 'score_spbe_speed',        'no' => 1, 'text' => 'Kecepatan akses internet saat membuka aplikasi pemerintahan (SPBE) dan web pada jam sibuk kerja.'],
-          ['name' => 'score_meeting_stability', 'no' => 2, 'text' => 'Kestabilan koneksi (tidak sering terputus/buffering) saat mengikuti rapat daring (Zoom/Google Meet).'],
-          ['name' => 'score_upload_download',   'no' => 3, 'text' => 'Kecepatan unggah (upload) dan unduh (download) file/dokumen kerja berukuran besar.'],
-          ['name' => 'score_concurrent_users',  'no' => 4, 'text' => 'Kualitas koneksi saat digunakan secara bersamaan oleh seluruh pegawai di kantor OPD.'],
-          ['name' => 'score_tech_response',     'no' => 5, 'text' => 'Kecepatan respon admin/teknisi penyedia saat dihubungi ketika terjadi kendala jaringan.'],
-          ['name' => 'score_installation',      'no' => 6, 'text' => 'Kerapian instalasi kabel dan perangkat jaringan yang dipasang penyedia di lingkungan kantor OPD.'],
-        ];
-        $scaleLabels = [1 => 'Sangat Buruk', 2 => 'Kurang', 3 => 'Cukup', 4 => 'Baik', 5 => 'Sangat Baik'];
+        $aspectNo = 1;
+        $scaleLabels = $cfg['scale_labels'];
       ?>
 
-      <?php foreach ($aspects as $asp): ?>
+      <?php foreach ($cfg['aspects'] as $aName => $aText): ?>
         <div class="sv-rate-item">
           <div style="font-size: 0.85rem; font-weight: 700; color: #0f172a; line-height: 1.4;">
-            <?= $asp['no'] ?>. <?= esc($asp['text']) ?> <span class="sv-req">*</span>
+            <?= $aspectNo++ ?>. <?= esc($aText) ?> <span class="sv-req">*</span>
           </div>
           <div class="sv-rate-row">
             <?php for ($i = 1; $i <= 5; $i++): ?>
               <label class="sv-rate-btn">
-                <input type="radio" name="<?= $asp['name'] ?>" value="<?= $i ?>" <?= old($asp['name']) == $i ? 'checked' : '' ?> onchange="handleDynamicQuestions()" required>
+                <input type="radio" name="<?= esc($aName) ?>" value="<?= $i ?>" <?= old($aName) == $i ? 'checked' : '' ?> onchange="handleDynamicQuestions()" required>
                 <span class="sv-rate-pill r<?= $i ?>">
                   <?= $i ?>
-                  <small><?= $scaleLabels[$i] ?></small>
+                  <small><?= esc($scaleLabels[$i] ?? '') ?></small>
                 </span>
               </label>
             <?php endfor; ?>
@@ -403,7 +448,7 @@
       <h2 class="sv-sec-title">Rekomendasi OPD &amp; Catatan Kendala Lapangan</h2>
 
       <div class="sv-field">
-        <label class="sv-label">Apakah OPD Anda merekomendasikan penyedia ini untuk digunakan pada Tahun Anggaran 2027? <span class="sv-req">*</span></label>
+        <label class="sv-label"><?= esc($cfg['rec_question']) ?> <span class="sv-req">*</span></label>
         <div class="sv-grid-1">
           <label class="sv-opt">
             <input type="radio" name="recommendation" value="YA, LAYAK DIGUNAKAN" <?= old('recommendation') === 'YA, LAYAK DIGUNAKAN' ? 'checked' : '' ?> onchange="toggleNotesRequired()" required>
@@ -460,7 +505,7 @@ function toggleNotesRequired() {
     notes.required = false;
     badge.style.display = 'none';
   }
-  updateProgress();
+  handleDynamicQuestions();
 }
 
 function handleDynamicQuestions() {
@@ -478,8 +523,33 @@ function handleDynamicQuestions() {
 
   const freq = document.querySelector('input[name="outage_frequency"]:checked')?.value || '';
   const resp = document.querySelector('input[name="isp_response_speed"]:checked')?.value || '';
-  const showDynamic = (freq && freq !== 'Tidak pernah (0 kali)') || resp.includes('Lambat') || (cnt > 0 && avg < 4);
-  document.getElementById('dynamicImprovementBox').style.display = showDynamic ? 'block' : 'none';
+  const rec  = document.querySelector('input[name="recommendation"]:checked')?.value || '';
+  const hasOutage = freq !== '' && !freq.toLowerCase().includes('tidak pernah');
+  const isLowScore = cnt > 0 && avg < 4;
+  const isNotRec = rec === 'LAYAK DENGAN CATATAN PERBAIKAN' || rec === 'TIDAK DIREKOMENDASIKAN';
+
+  const dynBox = document.getElementById('dynamicImprovementBox');
+  if (dynBox) {
+    const showDynamic = hasOutage || resp.toLowerCase().includes('lambat') || isLowScore;
+    dynBox.style.display = showDynamic ? 'block' : 'none';
+  }
+
+  // Smart Custom Questions conditional visibility & required sync
+  document.querySelectorAll('.sv-custom-q').forEach(el => {
+    const cond = el.getAttribute('data-condition') || 'always';
+    let visible = true;
+    if (cond === 'if_outage') visible = hasOutage;
+    else if (cond === 'if_low_score') visible = isLowScore;
+    else if (cond === 'if_not_recommended') visible = isNotRec;
+
+    el.style.display = visible ? 'block' : 'none';
+    el.querySelectorAll('.sv-cq-input').forEach(inp => {
+      if (inp.getAttribute('data-req') === '1') {
+        inp.required = visible;
+      }
+    });
+  });
+
   updateProgress();
 }
 

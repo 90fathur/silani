@@ -36,6 +36,7 @@ class IspSurveyModel extends Model
         'speedtest_download_mbps',
         'speedtest_upload_mbps',
         'most_needed_improvement',
+        'extra_answers',
         'recommendation',
         'notes',
         'ip_address',
