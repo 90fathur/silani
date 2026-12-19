@@ -465,8 +465,8 @@
             <span class="sv-rec-box rec-yes">✅ YA, LAYAK DIGUNAKAN</span>
           </label>
           <label class="sv-opt">
-            <input type="radio" name="recommendation" value="LAYAK DENGAN CATATAN PERBAIKAN" <?= old('recommendation') === 'LAYAK DENGAN CATATAN PERBAIKAN' ? 'checked' : '' ?> onchange="toggleNotesRequired()" required>
-            <span class="sv-rec-box rec-note">⚠️ LAYAK DENGAN CATATAN PERBAIKAN</span>
+            <input type="radio" name="recommendation" value="TIDAK LAYAK" <?= old('recommendation') === 'TIDAK LAYAK' ? 'checked' : '' ?> onchange="toggleNotesRequired()" required>
+            <span class="sv-rec-box rec-note">⚠️ TIDAK LAYAK</span>
           </label>
           <label class="sv-opt">
             <input type="radio" name="recommendation" value="TIDAK DIREKOMENDASIKAN" <?= old('recommendation') === 'TIDAK DIREKOMENDASIKAN' ? 'checked' : '' ?> onchange="toggleNotesRequired()" required>
@@ -508,7 +508,7 @@ function toggleNotesRequired() {
   const sel = document.querySelector('input[name="recommendation"]:checked');
   const notes = document.getElementById('notes');
   const badge = document.getElementById('notesReqBadge');
-  if (sel && (sel.value === 'LAYAK DENGAN CATATAN PERBAIKAN' || sel.value === 'TIDAK DIREKOMENDASIKAN')) {
+  if (sel && (sel.value === 'TIDAK LAYAK' || sel.value === 'LAYAK DENGAN CATATAN PERBAIKAN' || sel.value === 'TIDAK DIREKOMENDASIKAN')) {
     notes.required = true;
     badge.style.display = 'inline';
   } else {
@@ -536,7 +536,7 @@ function handleDynamicQuestions() {
   const rec  = document.querySelector('input[name="recommendation"]:checked')?.value || '';
   const hasOutage = freq !== '' && !freq.toLowerCase().includes('tidak pernah');
   const isLowScore = cnt > 0 && avg < 4;
-  const isNotRec = rec === 'LAYAK DENGAN CATATAN PERBAIKAN' || rec === 'TIDAK DIREKOMENDASIKAN';
+  const isNotRec = rec === 'TIDAK LAYAK' || rec === 'LAYAK DENGAN CATATAN PERBAIKAN' || rec === 'TIDAK DIREKOMENDASIKAN';
 
   const dynBox = document.getElementById('dynamicImprovementBox');
   if (dynBox) {

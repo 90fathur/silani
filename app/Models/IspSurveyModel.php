@@ -71,7 +71,11 @@ class IspSurveyModel extends Model
         }
 
         if (!empty($filters['recommendation'])) {
-            $builder->where('isp_surveys.recommendation', $filters['recommendation']);
+            if ($filters['recommendation'] === 'TIDAK LAYAK') {
+                $builder->whereIn('isp_surveys.recommendation', ['TIDAK LAYAK', 'LAYAK DENGAN CATATAN PERBAIKAN']);
+            } else {
+                $builder->where('isp_surveys.recommendation', $filters['recommendation']);
+            }
         }
 
         return $builder->orderBy('isp_surveys.id', 'DESC')
@@ -117,7 +121,7 @@ class IspSurveyModel extends Model
             $rec = strtoupper($s['recommendation'] ?? '');
             if ($rec === 'YA, LAYAK DIGUNAKAN') {
                 $recYes++;
-            } elseif ($rec === 'LAYAK DENGAN CATATAN PERBAIKAN') {
+            } elseif ($rec === 'TIDAK LAYAK' || $rec === 'LAYAK DENGAN CATATAN PERBAIKAN') {
                 $recNote++;
             } elseif ($rec === 'TIDAK DIREKOMENDASIKAN') {
                 $recNo++;

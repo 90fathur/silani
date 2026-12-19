@@ -67,13 +67,13 @@ class Survey extends BaseController
             'score_concurrent_users'  => 'required|integer|greater_than_equal_to[1]|less_than_equal_to[5]',
             'score_tech_response'     => 'required|integer|greater_than_equal_to[1]|less_than_equal_to[5]',
             'score_installation'      => 'required|integer|greater_than_equal_to[1]|less_than_equal_to[5]',
-            'recommendation'          => 'required|in_list[YA, LAYAK DIGUNAKAN,LAYAK DENGAN CATATAN PERBAIKAN,TIDAK DIREKOMENDASIKAN]',
+            'recommendation'          => 'required|in_list[YA, LAYAK DIGUNAKAN,TIDAK LAYAK,LAYAK DENGAN CATATAN PERBAIKAN,TIDAK DIREKOMENDASIKAN]',
         ];
 
         $recommendation = trim((string) $this->request->getPost('recommendation'));
         $notes          = trim((string) $this->request->getPost('notes'));
 
-        if (in_array($recommendation, ['LAYAK DENGAN CATATAN PERBAIKAN', 'TIDAK DIREKOMENDASIKAN'], true)) {
+        if (in_array($recommendation, ['TIDAK LAYAK', 'LAYAK DENGAN CATATAN PERBAIKAN', 'TIDAK DIREKOMENDASIKAN'], true)) {
             $rules['notes'] = 'required|min_length[5]';
         }
 

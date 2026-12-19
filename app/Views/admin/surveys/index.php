@@ -72,7 +72,7 @@
       <select name="recommendation" class="filter-input">
         <option value="">-- Semua --</option>
         <option value="YA, LAYAK DIGUNAKAN" <?= ($filters['recommendation'] ?? '') === 'YA, LAYAK DIGUNAKAN' ? 'selected' : '' ?>>YA, LAYAK DIGUNAKAN</option>
-        <option value="LAYAK DENGAN CATATAN PERBAIKAN" <?= ($filters['recommendation'] ?? '') === 'LAYAK DENGAN CATATAN PERBAIKAN' ? 'selected' : '' ?>>LAYAK DENGAN CATATAN</option>
+        <option value="TIDAK LAYAK" <?= ($filters['recommendation'] ?? '') === 'TIDAK LAYAK' ? 'selected' : '' ?>>TIDAK LAYAK</option>
         <option value="TIDAK DIREKOMENDASIKAN" <?= ($filters['recommendation'] ?? '') === 'TIDAK DIREKOMENDASIKAN' ? 'selected' : '' ?>>TIDAK DIREKOMENDASIKAN</option>
       </select>
     </div>
@@ -99,7 +99,7 @@
     <div style="font-size: 1.5rem; font-weight: 800; color: #166534; margin-top: 4px;"><?= $stats['rec_yes'] ?></div>
   </div>
   <div class="admin-card" style="padding: 14px 16px; border-left: 4px solid #d97706;">
-    <div style="font-size: 11px; font-weight: 700; color: #d97706; text-transform: uppercase;">Layak dgn Catatan</div>
+    <div style="font-size: 11px; font-weight: 700; color: #d97706; text-transform: uppercase;">Tidak Layak</div>
     <div style="font-size: 1.5rem; font-weight: 800; color: #92400e; margin-top: 4px;"><?= $stats['rec_note'] ?></div>
   </div>
   <div class="admin-card" style="padding: 14px 16px; border-left: 4px solid #dc2626;">
@@ -179,6 +179,10 @@
                   (int) $s['score_installation']
                 ) / 6, 2);
                 $rec = $s['recommendation'];
+                if ($rec === 'LAYAK DENGAN CATATAN PERBAIKAN') {
+                    $rec = 'TIDAK LAYAK';
+                    $s['recommendation'] = 'TIDAK LAYAK';
+                }
                 $recBadge = $rec === 'YA, LAYAK DIGUNAKAN' ? 'SELESAI' : ($rec === 'TIDAK DIREKOMENDASIKAN' ? 'DITOLAK' : 'MENUNGGU');
                 $s['avg_score'] = $avg;
               ?>
